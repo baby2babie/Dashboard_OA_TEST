@@ -125,44 +125,24 @@
 
 <!-- ===== METER ===== -->
 <div class="page" id="page-meter">
-  <div class="meter-month-bar">📅 บันทึกมิเตอร์เดือน: <span id="meter-month">...</span></div>
-  <div class="floor-tabs">
-    <button class="floor-tab active" id="tab1" onclick="switchFloor(1)">ชั้น 1</button>
-    <button class="floor-tab" id="tab2" onclick="switchFloor(2)">ชั้น 2</button>
-    <button class="floor-tab" id="tab3" onclick="switchFloor(3)">ชั้น 3</button>
+  <div class="m-top">
+    <div><div class="m-title">จดมิเตอร์</div><div class="m-sub">บันทึกมิเตอร์เดือน: <b id="meter-month">...</b></div></div>
   </div>
-  <div class="progress-wrap">
-    <div class="progress-label">
-      <span id="prog-label">กรอกแล้ว 0 / 10 ห้อง</span>
-      <span id="prog-pct">0%</span>
+  <div class="m-bar">
+    <div class="m-prog">
+      <div class="m-prog-l"><span id="m-pl">จดแล้ว 0 จาก 0 ห้อง</span><span id="m-pp">0%</span></div>
+      <div class="meter-progress-bar"><div class="meter-progress-fill" id="m-pf" style="width:0%"></div></div>
+      <div class="m-hint">⌨️ พิมพ์เลขแล้วกด Enter ระบบบันทึกให้ทันทีและเลื่อนไปช่องถัดไป · แก้ค่าที่บันทึกแล้วได้โดยพิมพ์ทับแล้วกด Enter</div>
     </div>
-    <div class="meter-progress-bar"><div class="meter-progress-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="m-chips" id="m-chips"></div>
+    <button class="m-saveall" id="m-saveall" onclick="saveAllMeter()" style="display:none"></button>
   </div>
-  <div class="table-wrap">
-    <table style="min-width:340px">
-      <colgroup>
-        <col style="width:15%"><col style="width:14%"><col style="width:21%">
-        <col style="width:14%"><col style="width:21%"><col style="width:15%">
-      </colgroup>
-      <thead>
-        <tr>
-          <th></th>
-          <th style="color:#9CA3AF;font-size:11px">น้ำเก่า</th>
-          <th>💧 น้ำ</th>
-          <th style="color:#9CA3AF;font-size:11px">ไฟเก่า</th>
-          <th>⚡ ไฟ</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody id="meter-table"></tbody>
-    </table>
+  <div class="m-tbl">
+    <div class="m-hd"><div>ห้อง</div><div class="r">💧 น้ำเก่า</div><div class="r">น้ำใหม่</div><div class="c">ใช้</div><div class="r">⚡ ไฟเก่า</div><div class="r">ไฟใหม่</div><div class="c">ใช้</div><div></div></div>
+    <div id="m-rows"></div>
   </div>
-  <div class="result-box" id="result-box"></div>
-  <div class="btn-wrap">
-    <button class="btn-save" id="btn-save" onclick="saveMeter()">💾 บันทึกชั้นนี้</button>
-  </div>
+  <div class="m-note" id="m-note"></div>
 </div>
-
 <!-- ===== YEARLY ===== -->
 <div class="page" id="page-yearly">
   <select class="year-select" id="year-select" onchange="loadYearly()"></select>
@@ -357,15 +337,6 @@
       <div class="drawer-item-sub">ยอด น้ำ ไฟ สถานะทุกห้อง</div>
     </div>
   </button>
-
-  <button class="drawer-item" onclick="openTenantManage();closeDrawer()">
-    <div class="drawer-item-icon" style="background:#DCFCE7">👥</div>
-    <div>
-      <div class="drawer-item-label">จัดการผู้เช่า</div>
-      <div class="drawer-item-sub">Role, ห้อง, Tier, LINE</div>
-    </div>
-  </button>
-
   <div class="drawer-title" style="margin-top:16px">แจ้งเตือน</div>
 
   <button class="drawer-item" onclick="drawerToLine()">
@@ -492,6 +463,7 @@ async function fetchLiffProfile() {
     userRole = result.role || 'VISITOR';
     if (userRole === 'PARTNER') {
       document.getElementById('admin-name').textContent += ' (Partner)';
+      if (document.getElementById('page-meter').classList.contains('active')) renderMeter();
       ['drawer-create-bill', 'drawer-publish-bill'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
@@ -544,7 +516,6 @@ async function init() {
     loadDashboard();
     initExpenseDate();
     initUsageMonthSelect();
-    switchFloor(1);
     initYearSelect();
     document.getElementById('admin-name').textContent = 'Admin Dashboard';
     fetchLiffProfile();
@@ -566,10 +537,7 @@ function switchPage(page) {
     if (nav) nav.classList.toggle('active', p === page);
   });
 
-  const bw = document.querySelector('.btn-wrap');
-  if (bw) bw.style.display = (page === 'meter') ? 'flex' : 'none';
-
-  if (page === 'meter')        { loadMeterData(); if (bw) bw.style.display = userRole === 'PARTNER' ? 'none' : 'flex'; }
+  if (page === 'meter')        loadMeterData();
   if (page === 'usage')        loadUsage();
   if (page === 'yearly')       loadYearly();
   if (page === 'lootbox')      loadLootBox();
@@ -772,119 +740,158 @@ function renderUsage() {
 // ============================================================
 //  METER
 // ============================================================
-const ROOMS = {
-  1: [101,102,103,104,105,106,107,108,109,110],
-  2: [201,202,203,204,205,206,207,208,209,210],
-  3: [301,302,303,304,305,306,307,308,309,310]
-};
-const savedRooms = { 1: new Set(), 2: new Set(), 3: new Set() };
-let meterOldMap = {}, currentFloor = 1;
+//  METER
+// ============================================================
+// ── METER (ตารางจดมิเตอร์ — ราคาต่อหน่วยใช้ค่าในชีท ไม่ส่งจากหน้านี้) ──
+let METER = {}, meterFilter = 'all', meterFloor = 0;
+const floorOf = room => Number(String(room).trim()[0]) || 0;
+const meterViewOnly = () => userRole === 'PARTNER';
 
 async function loadMeterData() {
   document.getElementById('meter-month').textContent = '⏳';
   try {
     const result = await callGAS('getMeterData');
-    if (!result.success) return;
+    if (!result.success) { document.getElementById('m-note').textContent = '❌ โหลดข้อมูลมิเตอร์ไม่ได้'; return; }
     document.getElementById('meter-month').textContent =
-      formatThaiMonth((result.sheetName || '').replace('BILL_', '').replace('_', '-'));
-    meterOldMap = {};
-    result.data.forEach(r => { meterOldMap[r.room] = r; });
-    renderTable(currentFloor);
-  } catch (e) { document.getElementById('meter-month').textContent = '-'; }
+      formatThaiMonth((result.sheetName||'').replace('BILL_','').replace('_','-'));
+    METER = {};
+    (result.data || []).forEach(r => {
+      // แสดงทุกห้อง รวมห้องว่าง/ย้ายออก — จดมิเตอร์ต่อเนื่องเพื่ออัปเดตเลขให้ตรงเสมอ
+      const has = r.waterNew > 0 || r.elecNew > 0;
+      METER[r.room] = { room: r.room, wo: r.waterOld, eo: r.elecOld,
+        wn: has ? r.waterNew : '', en: has ? r.elecNew : '', saved: has, dirty: false, busy: false };
+    });
+    renderMeter();
+  } catch (e) {
+    document.getElementById('meter-month').textContent = '-';
+    document.getElementById('m-note').textContent = '❌ โหลดข้อมูลมิเตอร์ไม่ได้';
+  }
 }
 
-function switchFloor(floor) {
-  currentFloor = floor;
-  [1, 2, 3].forEach(f => document.getElementById('tab' + f).classList.toggle('active', f === floor));
-  renderTable(floor);
-  updateProgress(floor);
-  document.getElementById('result-box').classList.remove('show');
+function meterErr(m) {
+  const w = m.wn !== '' && m.wn < m.wo, e = m.en !== '' && m.en < m.eo;
+  return { w, e };
 }
-
-function renderTable(floor) {
-  const tbody = document.getElementById('meter-table');
-  tbody.innerHTML = '';
-  ROOMS[floor].forEach(room => {
-    const isSaved = savedRooms[floor].has(room);
-    const d       = meterOldMap[String(room)] || { waterOld: '?', elecOld: '?', waterNew: 0, elecNew: 0 };
-    const hasNew  = d.waterNew > 0 || d.elecNew > 0;
-    const tr      = document.createElement('tr');
-    tr.className  = 'room-row' + (isSaved ? ' saved' : '');
-    if (hasNew) tr.classList.add('has-filled');
-    tr.id = 'row_' + room;
-    if (isSaved) {
-      tr.innerHTML = `<td>${room}<div class="saved-badge">✓</div></td><td class="old-val">${d.waterOld}</td><td><input type="number" id="w_${room}" class="saved-input" placeholder="✓" disabled></td><td class="old-val">${d.elecOld}</td><td><input type="number" id="e_${room}" class="saved-input" placeholder="✓" disabled></td><td>${room}<div class="saved-badge">✓</div></td>`;
-    } else {
-      const ip = userRole === 'PARTNER';
-      tr.innerHTML = `<td>${room}${hasNew ? '<div class="has-val-badge">✅</div>' : ''}</td><td class="old-val">${d.waterOld}</td><td><input type="number" id="w_${room}" placeholder="${ip ? '-' : 'กรอก'}" inputmode="numeric" ${ip ? 'disabled style="opacity:0.5"' : `oninput="validateMeter(this,${d.waterOld})"`}></td><td class="old-val">${d.elecOld}</td><td><input type="number" id="e_${room}" placeholder="${ip ? '-' : 'กรอก'}" inputmode="numeric" ${ip ? 'disabled style="opacity:0.5"' : `oninput="validateMeter(this,${d.elecOld})"`}></td><td>${room}${hasNew ? '<div class="has-val-badge">✅</div>' : ''}</td>`;
-    }
-    tbody.appendChild(tr);
+function meterAvg() {                      // ค่าเฉลี่ยการใช้ของห้องที่กรอกแล้วเดือนนี้ (ไว้เตือนห้องใช้สูงผิดปกติ)
+  let sw = 0, se = 0, n = 0;
+  Object.values(METER).forEach(m => {
+    if (m.wn !== '' && m.en !== '' && m.wn >= m.wo && m.en >= m.eo) { sw += m.wn - m.wo; se += m.en - m.eo; n++; }
   });
+  return n >= 5 ? { w: sw / n, e: se / n } : null;
 }
-
-function validateMeter(input, oldVal) {
-  const val = Number(input.value);
-  if (input.value !== '' && val < Number(oldVal)) {
-    input.classList.add('error-input'); input.title = 'ต้องมากกว่าค่าเก่า (' + oldVal + ')';
-  } else { input.classList.remove('error-input'); input.title = ''; }
+function meterRowHtml(m, avg) {
+  const er = meterErr(m);
+  const wu = m.wn === '' ? '' : m.wn - m.wo, eu = m.en === '' ? '' : m.en - m.eo;
+  const dis = meterViewOnly() ? 'disabled' : '';
+  const hiW = avg && wu !== '' && !er.w && wu > avg.w * 2 && wu > 10;
+  const hiE = avg && eu !== '' && !er.e && eu > avg.e * 2 && eu > 100;
+  return `<div class="m-rw ${m.saved && !m.dirty ? 'saved' : ''}" data-room="${m.room}">
+    <div class="m-rm"><b>${m.room}</b><small>ชั้น ${floorOf(m.room)}</small></div>
+    <div class="m-old" data-lab="น้ำเก่า">${m.wo}</div>
+    <div><input class="m-in ${er.w ? 'err' : ''}" data-k="wn" type="text" inputmode="numeric" placeholder="${meterViewOnly() ? '-' : 'เลขครั้งนี้'}" value="${m.wn}" ${dis}></div>
+    <div class="m-use ${hiW ? 'hi' : ''}" data-k="wu">${er.w ? '<span class="m-er">ต่ำกว่าเก่า</span>' : wu}</div>
+    <div class="m-old" data-lab="ไฟเก่า">${m.eo}</div>
+    <div><input class="m-in ${er.e ? 'err' : ''}" data-k="en" type="text" inputmode="numeric" placeholder="${meterViewOnly() ? '-' : 'เลขครั้งนี้'}" value="${m.en}" ${dis}></div>
+    <div class="m-use ${hiE ? 'hi' : ''}" data-k="eu">${er.e ? '<span class="m-er">ต่ำกว่าเก่า</span>' : eu}</div>
+    <div class="m-st" data-k="st">${meterStatus(m)}</div>
+  </div>`;
 }
-
-function updateProgress(floor) {
-  const total = ROOMS[floor].length, done = savedRooms[floor].size;
-  const pct   = Math.round(done / total * 100);
-  document.getElementById('prog-label').textContent = `กรอกแล้ว ${done} / ${total} ห้อง`;
-  document.getElementById('prog-pct').textContent   = pct + '%';
-  document.getElementById('prog-fill').style.width  = pct + '%';
-  [1, 2, 3].forEach(f => {
-    const cnt = savedRooms[f].size;
-    document.getElementById('tab' + f).innerHTML = `ชั้น ${f}` + (cnt > 0 ? ` <span class="done-count">${cnt}</span>` : '');
-  });
+function meterStatus(m) {
+  if (m.busy) return '<span class="m-busy">⏳</span>';
+  if (m.dirty) return '<span class="m-dirty" title="ยังไม่ได้บันทึก (กด Enter)">●</span>';
+  return m.saved ? '<span class="m-ok">✔</span>' : '';
 }
-
-async function saveMeter() {
-  const btn    = document.getElementById('btn-save');
-  const meters = [];
-  let hasError = false;
-  ROOMS[currentFloor].forEach(room => {
-    if (savedRooms[currentFloor].has(room)) return;
-    const wEl = document.getElementById('w_' + room);
-    const eEl = document.getElementById('e_' + room);
-    if (wEl?.classList.contains('error-input') || eEl?.classList.contains('error-input')) { hasError = true; return; }
-    const w = wEl?.value, e = eEl?.value;
-    if (w || e) meters.push({ room: String(room), water: w || '0', electric: e || '0' });
-  });
-  if (hasError) { showToast('⚠️ มีค่ามิเตอร์ต่ำกว่าค่าเก่า กรุณาตรวจสอบค่ะ', 'error'); return; }
-  if (!meters.length) { showToast('⚠️ ไม่มีข้อมูลใหม่ที่ต้องบันทึกค่ะ', 'error'); return; }
-  btn.disabled = true; btn.textContent = '⏳ กำลังบันทึก...';
+function renderMeter() {
+  const avg = meterAvg();
+  const floors = [...new Set(Object.values(METER).map(m => floorOf(m.room)))].sort();
+  const all = Object.values(METER), done = all.filter(m => m.saved).length;
+  document.getElementById('m-chips').innerHTML =
+    `<span class="m-chip ${meterFilter==='all'?'on':''}" data-f="all">ทุกห้อง</span>` +
+    `<span class="m-chip ${meterFilter==='todo'?'on':''}" data-f="todo">ยังไม่จด <b>${all.length-done}</b></span>` +
+    `<span class="m-sep"></span>` +
+    `<span class="m-chip ${meterFloor===0?'on':''}" data-fl="0">ทุกชั้น</span>` +
+    floors.map(f => `<span class="m-chip ${meterFloor===f?'on':''}" data-fl="${f}">ชั้น ${f}</span>`).join('');
+  const list = all.filter(m => (meterFilter === 'all' || !m.saved) && (!meterFloor || floorOf(m.room) === meterFloor));
+  document.getElementById('m-rows').innerHTML = list.length
+    ? list.map(m => meterRowHtml(m, avg)).join('')
+    : '<div class="m-empty">ไม่มีห้องในตัวกรองนี้</div>';
+  updateMeterProgress();
+}
+function updateMeterProgress() {
+  const all = Object.values(METER), done = all.filter(m => m.saved).length;
+  const pct = all.length ? Math.round(done / all.length * 100) : 0;
+  document.getElementById('m-pl').innerHTML = `จดแล้ว <b>${done}</b> จาก ${all.length} ห้อง`;
+  document.getElementById('m-pp').textContent = pct + '%';
+  document.getElementById('m-pf').style.width = pct + '%';
+  const t = document.querySelector('#m-chips [data-f="todo"] b'); if (t) t.textContent = all.length - done;
+  const pend = meterPending(), b = document.getElementById('m-saveall');
+  if (b) { b.style.display = pend.length && !meterViewOnly() ? '' : 'none'; b.textContent = '💾 บันทึกที่ค้าง ' + pend.length + ' ห้อง'; b.disabled = Object.values(METER).some(m => m.busy); }
+}
+const meterReady = m => m.wn !== '' && m.en !== '' && !meterErr(m).w && !meterErr(m).e;
+const meterPending = () => Object.values(METER).filter(m => (m.dirty || !m.saved) && !m.busy && meterReady(m) && m.dirty);
+async function saveAllMeter() {
+  for (const m of meterPending()) await saveMeterRow(m);
+}
+function refreshMeterRow(m) {
+  const row = document.querySelector(`.m-rw[data-room="${m.room}"]`); if (!row) return;
+  const er = meterErr(m);
+  const wu = m.wn === '' ? '' : m.wn - m.wo, eu = m.en === '' ? '' : m.en - m.eo;
+  row.classList.toggle('saved', m.saved && !m.dirty);
+  row.querySelector('[data-k="wn"]').classList.toggle('err', er.w);
+  row.querySelector('[data-k="en"]').classList.toggle('err', er.e);
+  row.querySelector('[data-k="wu"]').innerHTML = er.w ? '<span class="m-er">ต่ำกว่าเก่า</span>' : wu;
+  row.querySelector('[data-k="eu"]').innerHTML = er.e ? '<span class="m-er">ต่ำกว่าเก่า</span>' : eu;
+  row.querySelector('[data-k="st"]').innerHTML = meterStatus(m);
+}
+async function saveMeterRow(m) {
+  m.busy = true; refreshMeterRow(m); updateMeterProgress();
   try {
-    const result = await callGAS('saveMeterData', { floor: currentFloor, meters });
-    result.saved.forEach(s => {
-      savedRooms[currentFloor].add(Number(s.room));
-      if (meterOldMap[s.room]) { meterOldMap[s.room].waterNew = s.waterNew; meterOldMap[s.room].elecNew = s.elecNew; }
-      const row = document.getElementById('row_' + s.room);
-      if (row) {
-        row.classList.add('saved');
-        row.cells[0].innerHTML = `${s.room}<div class="saved-badge">✓</div>`;
-        row.cells[5].innerHTML = `${s.room}<div class="saved-badge">✓</div>`;
-        ['w_', 'e_'].forEach(p => {
-          const el = document.getElementById(p + s.room);
-          if (el) { el.classList.add('saved-input'); el.disabled = true; el.placeholder = '✓'; el.value = ''; }
-        });
-      }
+    const res = await callGAS('saveMeterData', {
+      floor: floorOf(m.room),
+      meters: [{ room: String(m.room), water: String(m.wn), electric: String(m.en) }]   // ไม่ส่งราคา → ชีทคงราคาเดิมของห้อง
     });
-    updateProgress(currentFloor);
-    const box = document.getElementById('result-box');
-    box.classList.add('show');
-    let html = `<div class="result-title">✅ บันทึกแล้ว ${result.saved.length} ห้อง</div>`;
-    result.saved.forEach(s => {
-      html += `<div class="result-item">🏠 ห้อง ${s.room} 💧 ${s.waterOld}→${s.waterNew} <span class="unit-badge">+${s.wUnit}</span> ⚡ ${s.elecOld}→${s.elecNew} <span class="unit-badge">+${s.eUnit}</span></div>`;
-    });
-    result.errors?.forEach(e => { html += `<div class="result-item err">❌ ${e}</div>`; });
-    box.innerHTML = html;
-    showToast(`✅ บันทึก ${result.saved.length} ห้องเรียบร้อยค่ะ`);
-  } catch (err) { showToast('❌ ' + (err.message || err), 'error', 4000); }
-  btn.disabled = false; btn.textContent = '💾 บันทึกชั้นนี้';
+    if (res && res.saved && res.saved.length) { m.saved = true; m.dirty = false; }
+    else showToast('❌ ' + ((res && res.errors && res.errors[0]) || 'บันทึกไม่สำเร็จ'), 'error', 4000);
+  } catch (err) { showToast('❌ บันทึกไม่สำเร็จ: ' + (err.message || err), 'error', 4000); }
+  m.busy = false; refreshMeterRow(m); updateMeterProgress();
 }
+(function bindMeter() {
+  const rows = document.getElementById('m-rows');
+  rows.addEventListener('input', e => {
+    const i = e.target; if (!i.dataset.k) return;
+    const m = METER[i.closest('.m-rw').dataset.room];
+    i.value = i.value.replace(/[^0-9]/g, '');
+    m[i.dataset.k] = i.value === '' ? '' : Number(i.value);
+    m.dirty = true; refreshMeterRow(m); updateMeterProgress();
+  });
+  rows.addEventListener('focusout', e => {      // ออกจากแถวแล้วบันทึกให้เอง (กันกรณีแป้นตัวเลขไม่มีปุ่ม Enter)
+    const i = e.target; if (!i.dataset || !i.dataset.k) return;
+    const row = i.closest('.m-rw'); if (!row) return;
+    const to = e.relatedTarget; if (to && to.closest && to.closest('.m-rw') === row) return;
+    const m = METER[row.dataset.room];
+    if (m && m.dirty && !m.busy && meterReady(m)) saveMeterRow(m);
+  });
+  rows.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.dataset.k) return;
+    e.preventDefault();
+    const row = e.target.closest('.m-rw'), m = METER[row.dataset.room];
+    if (e.target.dataset.k === 'wn') { row.querySelector('[data-k="en"]').focus(); return; }
+    const er = meterErr(m);
+    if (m.wn === '' || m.en === '') { showToast('⚠️ กรอกทั้งน้ำและไฟก่อนค่ะ', 'error'); return; }
+    if (er.w || er.e) { showToast('⚠️ เลขใหม่ต้องไม่ต่ำกว่าค่าเก่า', 'error'); return; }
+    if (m.dirty || !m.saved) saveMeterRow(m);
+    const nx = row.nextElementSibling;
+    if (nx && nx.dataset.room) nx.querySelector('[data-k="wn"]').focus(); else e.target.blur();
+  });
+  rows.addEventListener('focusin', e => { if (e.target.select) e.target.select(); });
+  document.getElementById('m-chips').addEventListener('click', e => {
+    const t = e.target.closest('.m-chip'); if (!t) return;
+    if (t.dataset.f) meterFilter = t.dataset.f;
+    if (t.dataset.fl !== undefined) meterFloor = Number(t.dataset.fl);
+    renderMeter();
+  });
+})();
+
 
 // ============================================================
 //  YEARLY
@@ -1534,18 +1541,6 @@ async function loadBillSummary() {
         </div>
       </div>`;
   } catch (e) { showToast('❌ ' + e.message, 'error'); }
-}
-
-// ============================================================
-//  TENANT MANAGE
-// ============================================================
-function openTenantManage() {
-  const url = 'https://baby2babie.github.io/Dashboard_OA_TEST/tenant-manage.html';
-  if (liffReady && liff.isInClient()) {
-    liff.openWindow({ url, external: true });
-  } else {
-    window.open(url, '_blank');
-  }
 }
 
 // ============================================================
