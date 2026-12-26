@@ -1,35 +1,63 @@
 <!DOCTYPE html>
-<html lang="th" style="background:#E8EDF2">
+<html lang="th" style="background:#F2F5F8">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Dashboard</title>
+<title>Admin Dashboard OA_TEST</title>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<meta name="theme-color" content="#E8EDF2">
+<link rel="stylesheet" href="shell.css">
+<meta name="theme-color" content="#FFFFFF">
+<style>
+.m-saveall{border:none;border-radius:99px;padding:10px 18px;background:#14917F;color:#fff;font:700 14px 'Sarabun',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(20,145,127,.28)}
+.m-saveall:disabled{background:#CBD5DB;box-shadow:none;cursor:default}
+</style>
 </head>
 <body>
 
-<div class="header">
-  <div class="header-logo">
-    <img src="https://lh3.googleusercontent.com/d/185rwYS0kUCmocJs3630KlLqgeRtxQl4X=w1000" alt="logo">
-    <div>
-      <h1 id="page-title">⚙️ Admin Dashboard OA_TEST</h1>
-      <div class="header-sub" id="admin-name">กำลังโหลด...</div>
+<div class="app">
+
+<!-- ===== แถบเมนูซ้าย (มือถือ = แถบล่าง) — สร้างจาก NAV ใน script ===== -->
+<aside class="rail" id="rail">
+  <div class="rail-logo"><img src="https://lh3.googleusercontent.com/d/185rwYS0kUCmocJs3630KlLqgeRtxQl4X=w1000" alt="logo"></div>
+  <nav class="rail-nav" id="rail-nav"></nav>
+</aside>
+
+<!-- เมนูย่อย (desktop = การ์ดข้างแถบ / มือถือ = sheet ด้านล่าง) -->
+<div class="flyout" id="flyout"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="crumb">
+      <div class="crumb-name" id="app-name"></div>
+      <div class="crumb-path" id="crumb"></div>
     </div>
+    <div class="spacer"></div>
+    <div class="search" id="search">
+      <label class="search-box">
+        <span id="search-ico"></span>
+        <input type="text" id="search-input" placeholder="ค้นหาเมนู" autocomplete="off">
+        <kbd>Ctrl K</kbd>
+      </label>
+      <div class="search-res" id="search-res"></div>
+    </div>
+    <div class="user">
+      <div class="user-av" id="user-av">A</div>
+      <div>
+        <div class="user-name" id="admin-name">กำลังโหลด...</div>
+        <div class="user-role" id="user-role"></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="pg-head">
+    <h2 id="pg-title"></h2>
+    <div class="pg-sub" id="pg-sub"></div>
   </div>
-</div>
 
 <!-- ===== DASHBOARD ===== -->
-<div class="page" id="page-bill-summary">
-  <select class="month-select" id="bs-month-select" onchange="loadBillSummary()"></select>
-  <div id="bs-content">
-    <div style="text-align:center;color:#9CA3AF;padding:40px">⏳ กำลังโหลด...</div>
-  </div>
-</div>
-
 <div class="page active" id="page-dashboard">
   <select class="month-select" id="month-select" onchange="loadDashboard()"></select>
   <div class="card"><div class="card-title">💰 ยอดรวมทั้งหมด</div><div class="card-value" id="d-total">-</div></div>
@@ -109,7 +137,7 @@
     <select class="month-select" id="usage-month-select" onchange="renderUsage()" style="margin-bottom:0"></select>
     <div class="usage-toggle">
       <button class="utab active" id="utab-water" onclick="switchUsageTab('water')">💧 น้ำ</button>
-      <button class="utab" id="utab-elec" onclick="switchUsageTab('elec')">⚡ ไฟ</button>
+      <button class="utab"        id="utab-elec"  onclick="switchUsageTab('elec')">⚡ ไฟ</button>
     </div>
   </div>
   <div class="card" id="usage-alert-card" style="display:none">
@@ -125,9 +153,6 @@
 
 <!-- ===== METER ===== -->
 <div class="page" id="page-meter">
-  <div class="m-top">
-    <div><div class="m-title">จดมิเตอร์</div><div class="m-sub">บันทึกมิเตอร์เดือน: <b id="meter-month">...</b></div></div>
-  </div>
   <div class="m-bar">
     <div class="m-prog">
       <div class="m-prog-l"><span id="m-pl">จดแล้ว 0 จาก 0 ห้อง</span><span id="m-pp">0%</span></div>
@@ -173,551 +198,387 @@
   </div>
 </div>
 
-<!-- ===== LOOTBOX (dark theme, เชื่อม GAS จริง) ===== -->
-<div class="page" id="page-lootbox">
+</div><!-- /main -->
+</div><!-- /app -->
 
-  <!-- header -->
-  <div class="lb-page-header">
-    <div class="lb-page-title">🎁 กล่องสุ่มรางวัล</div>
-    <div class="lb-page-sub">สะสมจากการเช็คอินติดต่อกัน</div>
-    <div class="lb-room-label" id="lb-room-label"></div>
-  </div>
-
-  <!-- box count -->
-  <div class="lb-count-wrap">
-    <div class="lb-count-badge">
-      🎁 กล่องที่มี: <span id="lb-count">0</span> ใบ
-    </div>
-  </div>
-
-  <!-- grid -->
-  <div class="lb-grid" id="lb-grid">
-    <div style="grid-column:1/-1;text-align:center;color:#94A3B8;padding:30px">⏳ กำลังโหลด...</div>
-  </div>
-
-</div>
-
-<!-- ===== TENANT DASHBOARD ===== -->
-<div class="page" id="page-tenant">
-  <div id="t-alert" style="display:none;background:#FAECE7;border-left:4px solid #D85A30;border-radius:16px;padding:14px 16px;margin-bottom:14px;color:#993C1D;font-size:15px;line-height:1.5;box-shadow:4px 4px 10px #C5CCD3,-4px -4px 10px #FFFFFF"></div>
-  <div class="card" style="display:flex;align-items:center;gap:16px;padding:18px 20px">
-    <div id="t-room-badge" style="width:64px;height:64px;border-radius:16px;background:#E1F5EE;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;box-shadow:4px 4px 10px #C5CCD3,-4px -4px 10px #FFFFFF">
-      <span style="font-size:11px;color:#0F6E56;font-weight:700">ห้อง</span>
-      <span id="t-room-no" style="font-size:26px;font-weight:700;color:#085041;line-height:1.1">-</span>
-    </div>
-    <div style="flex:1">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-        <span id="t-tier-emoji" style="font-size:20px">🏠</span>
-        <span id="t-tier-label" style="font-size:18px;font-weight:700;color:#1F2937">Member</span>
-      </div>
-      <div id="t-dur" style="font-size:13px;color:#9CA3AF;margin-bottom:8px">-</div>
-      <div style="height:6px;background:#E8EDF2;border-radius:99px;overflow:hidden;box-shadow:inset 2px 2px 4px #C5CCD3,inset -2px -2px 4px #FFFFFF">
-        <div id="t-progress-fill" style="height:100%;border-radius:99px;background:linear-gradient(90deg,#27A896,#1D4ED8);width:0%;transition:width 0.6s ease"></div>
-      </div>
-      <div id="t-next-tier" style="font-size:12px;color:#6B7280;margin-top:4px"></div>
-    </div>
-  </div>
-  <div class="row-2">
-    <div class="card">
-      <div class="card-title">⚡ ค่าไฟเดือนนี้</div>
-      <div class="card-value" id="t-elec">-</div>
-      <div id="t-elec-delta" style="font-size:13px;margin-top:6px;font-weight:600"></div>
-    </div>
-    <div class="card">
-      <div class="card-title">💧 ค่าน้ำเดือนนี้</div>
-      <div class="card-value" id="t-water">-</div>
-      <div id="t-water-delta" style="font-size:13px;margin-top:6px;font-weight:600"></div>
-    </div>
-  </div>
-  <div class="row-2">
-    <div class="card">
-      <div class="card-title">🧾 ยอดบิลรวม</div>
-      <div class="card-value" id="t-total">-</div>
-      <div id="t-due" style="font-size:13px;color:#9CA3AF;margin-top:6px"></div>
-    </div>
-    <div class="card">
-      <div class="card-title">🎯 แต้ม Check-in</div>
-      <div class="card-value blue" id="t-points">-</div>
-      <div style="font-size:12px;color:#9CA3AF;margin-top:6px">สูงสุด 100 บาท/เดือน</div>
-    </div>
-  </div>
-  <div class="card">
-    <div class="card-title" id="t-chart-title">⚡ ค่าไฟย้อนหลัง 6 เดือน</div>
-    <div class="usage-toggle" style="margin-bottom:14px">
-      <button class="utab active" id="ttab-elec" onclick="switchTenantTab('elec')">⚡ ไฟ</button>
-      <button class="utab" id="ttab-water" onclick="switchTenantTab('water')">💧 น้ำ</button>
-    </div>
-    <div style="position:relative;height:200px">
-      <canvas id="t-chart"></canvas>
-    </div>
-  </div>
-  <div class="card">
-    <div class="card-title">📋 บิลย้อนหลัง</div>
-    <div id="t-bills"><div style="text-align:center;color:#9CA3AF;padding:20px">⏳ กำลังโหลด...</div></div>
-  </div>
-  <div id="t-admin-bar" style="display:none;margin-bottom:80px">
-    <div class="card" style="display:flex;align-items:center;gap:12px">
-      <span style="font-size:13px;color:#6B7280;flex-shrink:0">ดูห้อง:</span>
-      <select class="form-input" id="t-room-select" onchange="switchTenantRoom(this.value)" style="margin:0;padding:10px 14px;font-size:15px;box-shadow:none;background:#E8EDF2;box-shadow:inset 3px 3px 6px #C5CCD3,inset -3px -3px 6px #FFFFFF"></select>
-    </div>
-  </div>
-</div>
-
-<!-- ===== BOTTOM NAV ===== -->
-<div class="bottom-nav" id="bottom-nav">
-  <div class="nav-items">
-    <button class="nav-item active" id="nav-dashboard" onclick="switchPage('dashboard')">
-      <span class="nav-icon">📊</span>
-      <span class="nav-label">Dashboard</span>
-    </button>
-    <button class="nav-item" id="nav-expense" onclick="switchPage('expense')">
-      <span class="nav-icon">💸</span>
-      <span class="nav-label">Expense</span>
-    </button>
-    <button class="nav-item" id="nav-usage" onclick="switchPage('usage')">
-      <span class="nav-icon">💧</span>
-      <span class="nav-label">การใช้</span>
-    </button>
-    <button class="nav-item" id="nav-meter" onclick="switchPage('meter')">
-      <span class="nav-icon">📟</span>
-      <span class="nav-label">กรอก</span>
-    </button>
-    <button class="nav-item" id="nav-tenant" onclick="switchPage('tenant')" style="display:none">
-      <span class="nav-icon">🏠</span>
-      <span class="nav-label">ผู้เช่า</span>
-    </button>
-  </div>
-  <button class="drawer-btn" id="drawer-btn" onclick="toggleDrawer()">
-    <span></span><span></span><span></span>
-  </button>
-</div>
-
-<!-- ===== OVERLAY + DRAWER ===== -->
-<div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
-<div class="drawer" id="drawer">
-  <button class="drawer-close" onclick="closeDrawer()">✕</button>
-  <div class="drawer-title">เมนูเพิ่มเติม</div>
-
-  <button class="drawer-item" onclick="switchPage('lootbox');closeDrawer()">
-    <div class="drawer-item-icon" style="background:#FEF3C7">🎁</div>
-    <div>
-      <div class="drawer-item-label">กล่องสุ่มรางวัล</div>
-      <div class="drawer-item-sub">เปิดจากการเช็คอิน</div>
-    </div>
-  </button>
-
-  <button class="drawer-item" onclick="switchPage('yearly');closeDrawer()">
-    <div class="drawer-item-icon" style="background:#DBEAFE">📅</div>
-    <div>
-      <div class="drawer-item-label">สรุปรายปี</div>
-      <div class="drawer-item-sub">รายรับ รายจ่าย กำไร</div>
-    </div>
-  </button>
-
-  <button class="drawer-item" id="drawer-create-bill" onclick="drawerToLine()">
-    <div class="drawer-item-icon" style="background:#DCFCE7">📋</div>
-    <div>
-      <div class="drawer-item-label">สร้างบิลเดือนใหม่</div>
-      <div class="drawer-item-sub">ก็อป sheet + reset อัตโนมัติ</div>
-    </div>
-  </button>
-
-  <button class="drawer-item" id="drawer-publish-bill" onclick="drawerToLine()">
-    <div class="drawer-item-icon" style="background:#FEF9C3">📢</div>
-    <div>
-      <div class="drawer-item-label">เผยแพร่บิล</div>
-      <div class="drawer-item-sub">ให้ผู้เช่าเห็นบิลใหม่</div>
-    </div>
-  </button>
-
-  <button class="drawer-item" onclick="switchPage('bill-summary');closeDrawer()">
-    <div class="drawer-item-icon" style="background:#EDE9FE">📋</div>
-    <div>
-      <div class="drawer-item-label">สรุปบิลรายห้อง</div>
-      <div class="drawer-item-sub">ยอด น้ำ ไฟ สถานะทุกห้อง</div>
-    </div>
-  </button>
-  <div class="drawer-title" style="margin-top:16px">แจ้งเตือน</div>
-
-  <button class="drawer-item" onclick="drawerToLine()">
-    <div class="drawer-item-icon" style="background:#D1FAE5">📨</div>
-    <div>
-      <div class="drawer-item-label">ส่งบิลแจ้งผู้เช่า</div>
-      <div class="drawer-item-sub">ส่งบิลประจำเดือนทุกห้อง</div>
-    </div>
-  </button>
-
-  <button class="drawer-item" onclick="drawerToLine()">
-    <div class="drawer-item-icon" style="background:#FEF3C7">⚠️</div>
-    <div>
-      <div class="drawer-item-label">แจ้งเตือนค้างชำระ</div>
-      <div class="drawer-item-sub">ส่งเฉพาะห้องที่ยังไม่ชำระ</div>
-    </div>
-  </button>
-</div>
-
-<!-- ===== LOOTBOX POPUP ===== -->
-<div class="lb-overlay" id="lb-overlay">
-  <div class="lb-popup">
-    <div id="lb-spin-state">
-      <div class="lb-spin-wrap">
-        <div class="lb-spin-ring"></div>
-        <div class="lb-spin-icon">🎁</div>
-      </div>
-      <div style="font-size:18px;font-weight:700;color:#F1F5F9;margin-bottom:6px" id="lb-popup-title">กำลังเปิดกล่อง...</div>
-      <div style="font-size:13px;color:#94A3B8">รอสักครู่นะครับ ✨</div>
-    </div>
-    <div class="lb-result" id="lb-result-state">
-      <div style="font-size:64px;margin-bottom:12px" id="lb-result-icon">🎉</div>
-      <div style="font-size:22px;font-weight:700;color:#F59E0B;margin-bottom:6px">ยินดีด้วย!</div>
-      <div style="font-size:15px;color:#94A3B8;margin-bottom:8px" id="lb-result-name"></div>
-      <div style="font-size:44px;font-weight:700;color:#14B8A6" id="lb-result-amount"></div>
-      <div style="font-size:14px;color:#94A3B8;margin-bottom:20px">บาท ลดจากบิลเดือนนี้</div>
-      <button class="lb-confirm-btn" onclick="closeLootPopup()">รับรางวัล 🎊</button>
-    </div>
-  </div>
-</div>
-<div class="lb-confetti" id="lb-confetti"></div>
-
+<div class="scrim" id="scrim"></div>
 <div class="toast" id="toast"></div>
 
 <script>
-// ============================================================
-//  CONFIG
-// ============================================================
-const GAS_URL  = 'https://script.google.com/macros/s/AKfycbx57fi00n2RKu7b5jHu67vzUVwrez1cx6RhW0lvvM9cIkt6_amJzMoVJOJvrwD7imHBnA/exec';
-const LIFF_ID  = '2009695321-KkMAkdaz';
-let   userRole = 'ADMIN';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbx57fi00n2RKu7b5jHu67vzUVwrez1cx6RhW0lvvM9cIkt6_amJzMoVJOJvrwD7imHBnA/exec';
+const LIFF_ID = '2009695321-KkMAkdaz';
+let userRole = 'ADMIN';
+let currentUserName = '';
 
-// lootbox state
-let lbOpening    = false;
-let lbUserId     = '';   // LINE userId สำหรับ LIFF mode
-
-// lootbox config (ตรงกับ GAS milestone)
-const LB_CONFIG = [
-  { milestone: 7,  name: 'กล่องเงิน',     desc: 'ส่วนลด 5–10 บาท',   theme: 'gold',   ms: 'ms-gold'   },
-  { milestone: 14, name: 'กล่องทอง',      desc: 'ส่วนลด 5–20 บาท',  theme: 'teal',   ms: 'ms-teal'   },
-  { milestone: 21, name: 'กล่องแพลตินัม', desc: 'ส่วนลด 5–25 บาท', theme: 'purple', ms: 'ms-purple' },
-  { milestone: 28, name: 'กล่องตำนาน',    desc: 'ส่วนลด 5–60 บาท', theme: 'red',    ms: 'ms-red'    },
-];
-
-// ============================================================
-//  UTILS
-// ============================================================
-async function callGAS(action, params = {}) {
-  const res = await fetch(GAS_URL, {
-    method:  'POST',
-    headers: { 'Content-Type': 'text/plain' },
-    body:    JSON.stringify({ action, ...params })
-  });
+async function callGAS(action, params={}) {
+  const res = await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,...params})});
   return res.json();
 }
-
-function showToast(msg, type = 'success', duration = 3000) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.className   = 'toast ' + type;
-  setTimeout(() => t.className = 'toast', duration);
+function showToast(msg,type='success',duration=3000) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast '+type;
+  setTimeout(()=>t.className='toast',duration);
 }
-
 function formatThaiMonth(k) {
-  if (!k || !k.includes('-')) return '-';
-  const th = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-  const [y, m] = k.split('-');
-  return th[Number(m) - 1] + ' ' + (Number(y) + 543);
+  if(!k||!k.includes('-')) return '-';
+  const th=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const [y,m]=k.split('-');
+  return th[Number(m)-1]+' '+(Number(y)+543);
 }
 
-function formatThaiMonthShort(k) {
-  if (!k || !k.includes('-')) return '-';
-  const th = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-  const [y, m] = k.split('-');
-  return th[Number(m) - 1] + ' ' + (Number(y) + 543);
+// ── ICONS (inline SVG) ──
+const IC = {
+  home:    '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  meter:   '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-3.5"/><path d="M7.5 16.5h9"/>',
+  bill:    '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>',
+  chart:   '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  wallet:  '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1"/>',
+  filePlus:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/>',
+  megaphone:'<path d="M3 11v2a1 1 0 0 0 1 1h3l8 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M19 9a4 4 0 0 1 0 6"/>',
+  send:    '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
+  alert:   '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+  droplet: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  search:  '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'
+};
+const ico = (n, s = 22) =>
+  `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n] || ''}</svg>`;
+
+// ── ตั้งค่าชื่อ + โครงเมนู (แก้ที่นี่ที่เดียว) ──
+const APP_NAME = 'บ้านสวน (ทดสอบ OA_TEST)';
+
+// page = หน้าในแดชบอร์ด, line = ทำงานต่อใน LINE (พิมพ์ "admin"), adminOnly = ซ่อนจาก PARTNER
+const NAV = [
+  { id: 'home',   label: 'หน้าหลัก',  icon: 'home',  page: 'dashboard' },
+  { id: 'meter',  label: 'จดมิเตอร์', icon: 'meter', page: 'meter' },
+  { id: 'money',  label: 'บิลและเงิน', icon: 'bill', items: [
+    { label: 'บันทึกรายจ่าย',     sub: 'ค่าน้ำ ค่าไฟ ซ่อมบำรุง ฯลฯ',   icon: 'wallet',    page: 'expense' },
+    { label: 'สร้างบิลเดือนใหม่', sub: 'ก็อป sheet + reset อัตโนมัติ', icon: 'filePlus',  line: true, adminOnly: true },
+    { label: 'เผยแพร่บิล',        sub: 'ให้ผู้เช่าเห็นบิลใหม่',         icon: 'megaphone', line: true, adminOnly: true },
+    { label: 'ส่งบิลแจ้งผู้เช่า',  sub: 'ส่งบิลประจำเดือนทุกห้อง',      icon: 'send',      line: true },
+    { label: 'แจ้งเตือนค้างชำระ', sub: 'ส่งเฉพาะห้องที่ยังไม่ชำระ',     icon: 'alert',     line: true }
+  ]},
+  { id: 'report', label: 'รายงาน', icon: 'chart', items: [
+    { label: 'การใช้น้ำ-ไฟ', sub: 'เทียบรายห้อง · เตือนห้องใช้สูง', icon: 'droplet',  page: 'usage' },
+    { label: 'สรุปรายปี',    sub: 'รายรับ รายจ่าย กำไร เทียบปีก่อน', icon: 'calendar', page: 'yearly' }
+  ]}
+];
+
+// หัวข้อ/คำอธิบาย/หมวด ของแต่ละหน้า (ใช้แสดง pg-head และ breadcrumb)
+const PAGES = {
+  dashboard: { title: 'ภาพรวม',        sub: 'สรุปรายรับ รายจ่าย และกำไรประจำเดือน', area: 'งานประจำวัน' },
+  meter:     { title: 'จดมิเตอร์',      sub: 'บันทึกมิเตอร์เดือน: <b id="meter-month">...</b>', area: 'งานประจำวัน' },
+  expense:   { title: 'บันทึกรายจ่าย',   sub: 'เพิ่มรายการค่าใช้จ่ายของอพาร์ทเมนท์', area: 'บิลและเงิน' },
+  usage:     { title: 'การใช้น้ำ-ไฟ',    sub: 'เทียบการใช้รายห้อง และเตือนห้องที่ใช้สูงผิดปกติ', area: 'รายงาน' },
+  yearly:    { title: 'สรุปรายปี',      sub: 'รายรับ รายจ่าย กำไร เทียบกับปีก่อน', area: 'รายงาน' }
+};
+
+const $id = id => document.getElementById(id);
+let currentPage = 'dashboard', openGroup = null;
+const hiddenItem = it => it.adminOnly && userRole === 'PARTNER';
+
+// ── RAIL (แถบเมนู) ──
+function navActive(n) { return n.page ? n.page === currentPage : n.items.some(i => i.page === currentPage); }
+
+function renderRail() {
+  $id('rail-nav').innerHTML = NAV.map(n =>
+    `<button class="rail-item ${navActive(n) ? 'active' : ''} ${openGroup === n.id ? 'open' : ''}" data-nav="${n.id}">
+       <span class="rail-ico">${ico(n.icon)}</span><span class="rail-lab">${n.label}</span>
+     </button>`).join('');
 }
 
-// ============================================================
-//  LIFF — init ก่อนใช้เสมอ
-// ============================================================
-let liffReady    = false;
-let liffProfile  = null;
-
-async function initLiff() {
-  try {
-    await liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true });
-    liffReady = true;
-    if (liff.isLoggedIn()) {
-      liffProfile = await liff.getProfile();
-      lbUserId    = liffProfile.userId;
-    }
-  } catch (e) {
-    console.warn('LIFF init failed:', e);
-  }
+function openFlyout(n, btn) {
+  openGroup = n.id;
+  const items = n.items.filter(i => !hiddenItem(i));
+  $id('flyout').innerHTML =
+    `<div class="fly-head"><span class="tile">${ico(n.icon, 24)}</span><b>${n.label}</b></div>` +
+    items.map((it, i) =>
+      `<button class="fly-item ${it.page && it.page === currentPage ? 'active' : ''}" data-g="${n.id}" data-i="${NAV.find(x => x.id === n.id).items.indexOf(it)}">
+         ${ico(it.icon, 20)}
+         <span class="tx"><div class="t">${it.label}</div><div class="s">${it.sub || ''}</div></span>
+         ${it.line ? '<span class="fly-tag">ใน LINE</span>' : ''}
+       </button>`).join('');
+  const r = btn.getBoundingClientRect();
+  $id('flyout').style.setProperty('--fly-top', Math.max(72, r.top - 6) + 'px');
+  $id('flyout').classList.add('show');
+  $id('scrim').classList.add('show');
+  renderRail();
+}
+function closeFlyout() {
+  openGroup = null;
+  $id('flyout').classList.remove('show');
+  $id('scrim').classList.remove('show');
+  renderRail();
+}
+function runItem(it) {
+  closeFlyout();
+  if (it.line) drawerToLine(); else if (it.page) switchPage(it.page);
 }
 
-async function fetchLiffProfile() {
-  if (!liffReady) return;
-  if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
-  try {
-    if (!liffProfile) liffProfile = await liff.getProfile();
-    document.getElementById('admin-name').textContent = 'สวัสดีครับ คุณ' + liffProfile.displayName;
-    const result = await callGAS('getUserRole', { userId: liffProfile.userId });
-    userRole = result.role || 'VISITOR';
-    if (userRole === 'PARTNER') {
-      document.getElementById('admin-name').textContent += ' (Partner)';
-      if (document.getElementById('page-meter').classList.contains('active')) renderMeter();
-      ['drawer-create-bill', 'drawer-publish-bill'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.style.display = 'none';
-      });
-    }
-  } catch (e) {
-    document.getElementById('admin-name').textContent = 'Admin Dashboard';
-  }
+$id('rail-nav').addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]'); if (!b) return;
+  const n = NAV.find(x => x.id === b.dataset.nav);
+  if (n.page) { closeFlyout(); switchPage(n.page); return; }
+  if (openGroup === n.id) closeFlyout(); else openFlyout(n, b);
+});
+$id('flyout').addEventListener('click', e => {
+  const b = e.target.closest('.fly-item'); if (!b) return;
+  runItem(NAV.find(x => x.id === b.dataset.g).items[Number(b.dataset.i)]);
+});
+$id('scrim').addEventListener('click', closeFlyout);
+
+// ── LINE helper (เดิมคือ drawerToLine) ──
+function drawerToLine() {
+  if (liff.isInClient()) liff.sendMessages([{ type: 'text', text: 'admin' }]).catch(() => {});
+  else showToast('กรุณาเปิดผ่าน LINE แล้วพิมพ์ "admin" ครับ', 'error', 4000);
 }
 
-// ============================================================
-//  INIT
-// ============================================================
-async function init() {
-  // เริ่ม LIFF ก่อนเสมอ (non-blocking)
-  await initLiff();
-
-  const params = new URLSearchParams(window.location.search);
-  const room   = params.get('room');
-  const token  = params.get('token');
-
-  if (token) {
-    // ── LOOT BOX MODE แบบเก่า (เปิดจาก URL token โดยตรง — fallback) ──
-    document.getElementById('bottom-nav').style.display = 'none';
-    document.getElementById('page-title').textContent   = '🎁 กล่องสุ่มพิเศษ';
-    document.getElementById('admin-name').textContent   = 'ห้อง ' + (room || '');
-    switchPage('lootbox');
-    openDirectLootBox(room, token);
-
-  } else if (room && new URLSearchParams(window.location.search).get('loot') === '1') {
-    // ── LOOT BOX MODE ใหม่ — ?room=xxx&loot=1 → หน้า grid เลือกกล่อง ──
-    document.getElementById('bottom-nav').style.display = 'none';
-    document.getElementById('page-title').textContent   = '🎁 กล่องสุ่มรางวัล';
-    document.getElementById('admin-name').textContent   = 'ห้อง ' + room;
-    switchPage('lootbox');
-    loadLootBoxForRoom(room);  // โหลดด้วย roomNo โดยตรง (ไม่ต้องใช้ LINE userId)
-
-  } else if (room) {
-    // ── TENANT MODE ──
-    document.getElementById('bottom-nav').style.display = 'none';
-    document.getElementById('page-title').textContent   = '🏠 ข้อมูลห้องของคุณ';
-    document.getElementById('admin-name').textContent   = 'กำลังโหลด...';
-    switchPage('tenant');
-    loadTenantDashboard(room, false);
-
-  } else {
-    // ── ADMIN MODE ──
-    switchPage('dashboard');
-    initMonthSelect();
-    loadDashboard();
-    initExpenseDate();
-    initUsageMonthSelect();
-    initYearSelect();
-    document.getElementById('admin-name').textContent = 'Admin Dashboard';
-    fetchLiffProfile();
-  }
-}
-
-// ============================================================
-//  PAGE + DRAWER
-// ============================================================
-const NAV_PAGES = ['dashboard', 'expense', 'usage', 'meter', 'tenant'];
-
-function switchPage(page) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  const target = document.getElementById('page-' + page);
-  if (target) target.classList.add('active');
-
-  NAV_PAGES.forEach(p => {
-    const nav = document.getElementById('nav-' + p);
-    if (nav) nav.classList.toggle('active', p === page);
+// ── ค้นหาเมนู (Ctrl/⌘ + K) ──
+function searchPool() {
+  const pool = [];
+  NAV.forEach(n => {
+    if (n.page) pool.push({ label: n.label, sub: PAGES[n.page].sub.replace(/<[^>]+>/g, ''), icon: n.icon, page: n.page });
+    else n.items.forEach(i => { if (!hiddenItem(i)) pool.push({ ...i, group: n.label }); });
   });
+  return pool;
+}
+let srHits = [], srOn = 0;
+function renderSearch() {
+  const q = $id('search-input').value.trim().toLowerCase(), box = $id('search-res');
+  if (!q) { box.classList.remove('show'); return; }
+  srHits = searchPool().filter(i => (i.label + ' ' + (i.sub || '') + ' ' + (i.group || '')).toLowerCase().includes(q)).slice(0, 6);
+  srOn = 0;
+  box.innerHTML = srHits.length
+    ? srHits.map((h, i) => `<div class="sr-item ${i === 0 ? 'on' : ''}" data-i="${i}">${ico(h.icon, 20)}<div><div class="t">${h.label}</div><div class="s">${h.group ? h.group + ' · ' : ''}${(h.sub || '').replace(/<[^>]+>/g, '')}</div></div></div>`).join('')
+    : '<div class="sr-none">ไม่พบเมนูที่ค้นหา</div>';
+  box.classList.add('show');
+}
+function pickSearch(i) {
+  const h = srHits[i]; if (!h) return;
+  $id('search-input').value = ''; $id('search-res').classList.remove('show'); $id('search-input').blur();
+  runItem(h);
+}
+$id('search-ico').innerHTML = ico('search', 18);
+$id('search-input').addEventListener('input', renderSearch);
+$id('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.target.value = ''; renderSearch(); e.target.blur(); }
+  else if (e.key === 'Enter') { e.preventDefault(); pickSearch(srOn); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!srHits.length) return;
+    srOn = (srOn + (e.key === 'ArrowDown' ? 1 : srHits.length - 1)) % srHits.length;
+    document.querySelectorAll('.sr-item').forEach((el, i) => el.classList.toggle('on', i === srOn));
+  }
+});
+$id('search-res').addEventListener('mousedown', e => {
+  const it = e.target.closest('.sr-item'); if (it) { e.preventDefault(); pickSearch(Number(it.dataset.i)); }
+});
+$id('search-input').addEventListener('blur', () => setTimeout(() => $id('search-res').classList.remove('show'), 120));
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $id('search-input').focus(); }
+  if (e.key === 'Escape') closeFlyout();
+});
 
-  if (page === 'meter')        loadMeterData();
-  if (page === 'usage')        loadUsage();
-  if (page === 'yearly')       loadYearly();
-  if (page === 'lootbox')      loadLootBox();
-  if (page === 'bill-summary') { initMonthSelect('bs-month-select'); loadBillSummary(); }
+// ── ผู้ใช้ ──
+const whoName = () => (currentUserName || 'Admin') + (userRole === 'PARTNER' ? ' (Partner)' : '');
+const ROLE_TH = { ADMIN: 'แอดมิน', PARTNER: 'Partner' };
+function setUser(name, pic) {
+  $id('admin-name').textContent = name;
+  const av = $id('user-av');
+  if (pic) { av.innerHTML = ''; const im = document.createElement('img'); im.src = pic; im.alt = ''; av.appendChild(im); }
+  else av.textContent = (name || 'A').trim().charAt(0).toUpperCase();
+}
 
+// ── LIFF ──
+function fetchLiffProfile() {
+  liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true })
+    .then(() => {
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return null; }
+      return liff.getProfile();
+    })
+    .then(async profile => {
+      if (!profile) return;
+      currentUserName = profile.displayName;
+      setUser(profile.displayName, profile.pictureUrl);
+      const result = await callGAS('getUserRole', { userId: profile.userId });
+      userRole = result.role || 'VISITOR';
+      $id('user-role').textContent = ROLE_TH[userRole] || userRole;
+      renderRail();                                  // ซ่อนเมนูที่ PARTNER ไม่มีสิทธิ์
+      if (currentPage === 'meter') renderMeter();    // PARTNER = ดูอย่างเดียว
+    })
+    .catch(() => { setUser('Admin'); });
+}
+
+async function init() {
+  $id('app-name').textContent = APP_NAME;
+  setUser('Admin');
+  renderRail();
+  switchPage('dashboard');
+  initMonthSelect(); loadDashboard();
+  initExpenseDate();
+  initUsageMonthSelect();
+  initYearSelect();
+  fetchLiffProfile();
+}
+
+// ── PAGE ──
+function switchPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  $id('page-' + page).classList.add('active');
+  const m = PAGES[page];
+  $id('pg-title').textContent = m.title;
+  $id('pg-sub').innerHTML = m.sub;
+  $id('crumb').innerHTML = `${m.area} › <b>${m.title}</b>`;
+  renderRail();
+  if (page === 'meter')  loadMeterData();
+  if (page === 'usage')  loadUsage();
+  if (page === 'yearly') loadYearly();
   window.scrollTo(0, 0);
 }
 
-function toggleDrawer() {
-  const d = document.getElementById('drawer');
-  const o = document.getElementById('overlay');
-  const b = document.getElementById('drawer-btn');
-  const open = d.classList.contains('open');
-  d.classList.toggle('open', !open);
-  o.classList.toggle('show', !open);
-  b.classList.toggle('open', !open);
-}
-function closeDrawer() {
-  document.getElementById('drawer').classList.remove('open');
-  document.getElementById('overlay').classList.remove('show');
-  document.getElementById('drawer-btn').classList.remove('open');
-}
-function drawerToLine() {
-  closeDrawer();
-  if (liffReady && liff.isInClient()) {
-    liff.sendMessages([{ type: 'text', text: 'admin' }]).catch(() => {});
-  } else {
-    showToast('กรุณาเปิดผ่าน LINE แล้วพิมพ์ "admin" ครับ', 'error', 4000);
-  }
-}
-
-// ============================================================
-//  DASHBOARD
-// ============================================================
-function initMonthSelect(selId = 'month-select') {
-  const sel = document.getElementById(selId);
-  if (!sel || sel.options.length) return;
-  const th  = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-  const now = new Date();
-  for (let i = 0; i < 12; i++) {
-    const d   = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const val = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    const opt = document.createElement('option');
-    opt.value = val;
-    opt.textContent = th[d.getMonth()] + ' ' + (d.getFullYear() + 543);
-    if (i === 0) opt.selected = true;
+// ── DASHBOARD ──
+function initMonthSelect() {
+  const sel=document.getElementById('month-select'), now=new Date();
+  const th=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  for(let i=0;i<12;i++){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const val=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    const opt=document.createElement('option');
+    opt.value=val; opt.textContent=th[d.getMonth()]+' '+(d.getFullYear()+543);
+    if(i===0) opt.selected=true;
     sel.appendChild(opt);
   }
 }
-
 async function loadDashboard() {
-  const month = document.getElementById('month-select').value;
-  ['d-total','d-paid','d-unpaid','d-percent','d-active','d-vacant','d-moveout','d-net-profit'].forEach(id => {
-    document.getElementById(id).textContent = '...';
-  });
+  const month=document.getElementById('month-select').value;
+  ['d-total','d-paid','d-unpaid','d-percent','d-active','d-vacant','d-moveout','d-net-profit'].forEach(id=>{document.getElementById(id).textContent='...';});
   try {
-    const data = await callGAS('getDashboardData', { monthKey: month });
-    const fmt  = n => Number(n).toLocaleString('th-TH') + ' บาท';
-    document.getElementById('d-total').textContent   = fmt(data.total);
-    document.getElementById('d-paid').textContent    = fmt(data.paid);
-    document.getElementById('d-unpaid').textContent  = fmt(data.unpaid);
-    document.getElementById('d-percent').textContent = data.percent + '%';
-    document.getElementById('d-progress').style.width = data.percent + '%';
-    document.getElementById('d-active').textContent  = data.activeRooms + ' ห้อง';
-    document.getElementById('d-vacant').textContent  = data.vacantRooms + ' ห้อง';
-    const mel = document.getElementById('d-moveout');
-    mel.textContent = data.moveOutRooms + ' ห้อง';
-    mel.className   = data.moveOutRooms > 0 ? 'card-value red' : 'card-value';
-    document.getElementById('d-exp-water').textContent    = fmt(data.expWater);
-    document.getElementById('d-exp-elec').textContent     = fmt(data.expElec);
-    document.getElementById('d-exp-internet').textContent = fmt(data.internet);
-    document.getElementById('d-exp-mgmt').textContent     = fmt(data.mgmt);
-    document.getElementById('d-exp-supplies').textContent = fmt(data.supplies);
-    document.getElementById('d-exp-profit').textContent   = fmt(data.profitShare);
-    document.getElementById('d-exp-total').textContent    = fmt(data.totalExpense);
-    const pel = document.getElementById('d-net-profit');
-    pel.textContent = fmt(data.netProfit);
-    pel.className   = 'card-value ' + (data.netProfit >= 0 ? 'green' : 'red');
-    document.getElementById('d-dep-in').textContent  = fmt(data.depIn);
-    document.getElementById('d-dep-out').textContent = fmt(data.depOut);
-  } catch (err) { showToast('❌ โหลดข้อมูลไม่ได้: ' + err.message, 'error'); }
+    const data=await callGAS('getDashboardData',{monthKey:month});
+    const fmt=n=>Number(n).toLocaleString('th-TH')+' บาท';
+    document.getElementById('d-total').textContent=fmt(data.total);
+    document.getElementById('d-paid').textContent=fmt(data.paid);
+    document.getElementById('d-unpaid').textContent=fmt(data.unpaid);
+    document.getElementById('d-percent').textContent=data.percent+'%';
+    document.getElementById('d-progress').style.width=data.percent+'%';
+    document.getElementById('d-active').textContent=data.activeRooms+' ห้อง';
+    document.getElementById('d-vacant').textContent=data.vacantRooms+' ห้อง';
+    const mel=document.getElementById('d-moveout');
+    mel.textContent=data.moveOutRooms+' ห้อง';
+    mel.className=data.moveOutRooms>0?'card-value red':'card-value';
+    document.getElementById('d-exp-water').textContent=fmt(data.expWater);
+    document.getElementById('d-exp-elec').textContent=fmt(data.expElec);
+    document.getElementById('d-exp-internet').textContent=fmt(data.internet);
+    document.getElementById('d-exp-mgmt').textContent=fmt(data.mgmt);
+    document.getElementById('d-exp-supplies').textContent=fmt(data.supplies);
+    document.getElementById('d-exp-profit').textContent=fmt(data.profitShare);
+    document.getElementById('d-exp-total').textContent=fmt(data.totalExpense);
+    const pel=document.getElementById('d-net-profit');
+    pel.textContent=fmt(data.netProfit);
+    pel.className='card-value '+(data.netProfit>=0?'green':'red');
+    document.getElementById('d-dep-in').textContent=fmt(data.depIn);
+    document.getElementById('d-dep-out').textContent=fmt(data.depOut);
+  } catch(err){showToast('❌ โหลดข้อมูลไม่ได้: '+err.message,'error');}
 }
 
-// ============================================================
-//  EXPENSE
-// ============================================================
+// ── EXPENSE ──
 function initExpenseDate() {
-  const t = new Date();
-  document.getElementById('exp-date').value =
-    t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  const t=new Date();
+  document.getElementById('exp-date').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
 }
-
 async function saveExpense() {
-  const date     = document.getElementById('exp-date').value;
-  const category = document.getElementById('exp-category').value;
-  const item     = document.getElementById('exp-item').value.trim();
-  const amount   = document.getElementById('exp-amount').value;
-  const note     = document.getElementById('exp-note').value.trim();
-  const who      = document.getElementById('admin-name').textContent.replace('สวัสดีครับ คุณ', '').trim();
-  if (!date || !category || !item || !amount) { showToast('⚠️ กรุณากรอกข้อมูลให้ครบค่ะ', 'error'); return; }
-  const month = date.substring(0, 7);
-  const btn   = document.getElementById('btn-expense');
-  btn.disabled = true; btn.textContent = '⏳ กำลังบันทึก...';
+  const date=document.getElementById('exp-date').value,category=document.getElementById('exp-category').value;
+  const item=document.getElementById('exp-item').value.trim(),amount=document.getElementById('exp-amount').value;
+  const note=document.getElementById('exp-note').value.trim();
+  const who=whoName();
+  if(!date||!category||!item||!amount){showToast('⚠️ กรุณากรอกข้อมูลให้ครบค่ะ','error');return;}
+  const month=date.substring(0,7),btn=document.getElementById('btn-expense');
+  btn.disabled=true; btn.textContent='⏳ กำลังบันทึก...';
   try {
-    const result = await callGAS('saveExpenseData', { date, month, category, item, amount, note, who });
-    if (result.success) {
+    const result=await callGAS('saveExpenseData',{date,month,category,item,amount,note,who});
+    if(result.success){
       showToast('✅ บันทึก Expense เรียบร้อยค่ะ');
-      document.getElementById('exp-item').value   = '';
-      document.getElementById('exp-amount').value = '';
-      document.getElementById('exp-note').value   = '';
-    } else showToast('❌ ' + result.message, 'error');
-  } catch (err) { showToast('❌ ' + err.message, 'error'); }
-  btn.disabled = false; btn.textContent = '💾 บันทึก Expense';
+      document.getElementById('exp-item').value='';
+      document.getElementById('exp-amount').value='';
+      document.getElementById('exp-note').value='';
+    } else showToast('❌ '+result.message,'error');
+  } catch(err){showToast('❌ '+err.message,'error');}
+  btn.disabled=false; btn.textContent='💾 บันทึก Expense';
 }
 
-// ============================================================
-//  USAGE
-// ============================================================
-let usageData = {}, currentUsageTab = 'water';
+// ── USAGE ──
+let usageData={}, currentUsageTab='water';
 
 function initUsageMonthSelect() {
-  const sel = document.getElementById('usage-month-select');
-  const th  = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-  const now = new Date();
-  for (let i = 0; i < 6; i++) {
-    const d   = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const val = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    const opt = document.createElement('option');
-    opt.value = val;
-    opt.textContent = th[d.getMonth()] + ' ' + (d.getFullYear() + 543);
-    if (i === 0) opt.selected = true;
+  const sel=document.getElementById('usage-month-select');
+  const th=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const now=new Date();
+  for(let i=0;i<6;i++){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const val=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    const opt=document.createElement('option');
+    opt.value=val; opt.textContent=th[d.getMonth()]+' '+(d.getFullYear()+543);
+    if(i===0) opt.selected=true;
     sel.appendChild(opt);
   }
 }
-
 async function loadUsage() {
-  document.getElementById('usage-bars').innerHTML = '<div style="text-align:center;color:#9CA3AF;padding:20px">⏳ กำลังโหลด...</div>';
-  document.getElementById('usage-alert-card').style.display = 'none';
+  document.getElementById('usage-bars').innerHTML='<div style="text-align:center;color:#9CA3AF;padding:20px">⏳ กำลังโหลด...</div>';
+  document.getElementById('usage-alert-card').style.display='none';
   try {
-    const result = await callGAS('getUsageData', { months: 6 });
-    if (!result.success) return;
-    usageData = result.data;
+    const result=await callGAS('getUsageData',{months:6});
+    if(!result.success) return;
+    usageData=result.data;
     renderUsage();
-  } catch (e) {
-    document.getElementById('usage-bars').innerHTML = '<div style="text-align:center;color:#DC2626;padding:20px">❌ โหลดไม่ได้</div>';
+  } catch(e){
+    document.getElementById('usage-bars').innerHTML='<div style="text-align:center;color:#DC2626;padding:20px">❌ โหลดไม่ได้</div>';
   }
 }
-
 function switchUsageTab(tab) {
-  currentUsageTab = tab;
-  document.getElementById('utab-water').classList.toggle('active', tab === 'water');
-  document.getElementById('utab-elec').classList.toggle('active',  tab === 'elec');
+  currentUsageTab=tab;
+  document.getElementById('utab-water').classList.toggle('active',tab==='water');
+  document.getElementById('utab-elec').classList.toggle('active',tab==='elec');
   renderUsage();
 }
-
 function renderUsage() {
   const monthKey = document.getElementById('usage-month-select').value;
   const rows     = usageData[monthKey] || [];
   const isWater  = currentUsageTab === 'water';
+
   document.getElementById('usage-chart-title').textContent =
     isWater ? '💧 การใช้น้ำรายห้อง (หน่วย)' : '⚡ การใช้ไฟรายห้อง (หน่วย)';
+
+  // กรองเฉพาะ object ห้อง (ไม่เอา _globalAvg keys)
   const roomRows = Array.isArray(rows) ? rows.filter(r => r && r.room) : [];
+
   if (!roomRows.length) {
-    document.getElementById('usage-bars').innerHTML = '<div style="text-align:center;color:#9CA3AF;padding:20px">ไม่มีข้อมูลเดือนนี้</div>';
+    document.getElementById('usage-bars').innerHTML =
+      '<div style="text-align:center;color:#9CA3AF;padding:20px">ไม่มีข้อมูลเดือนนี้</div>';
     document.getElementById('usage-alert-card').style.display = 'none';
     return;
   }
+
   const unitKey  = isWater ? 'waterUnit'  : 'elecUnit';
+  const pctKey   = isWater ? 'waterPct'   : 'elecPct';
   const warnKey  = isWater ? 'waterWarn'  : 'elecWarn';
   const alertKey = isWater ? 'waterAlert' : 'elecAlert';
+
+  // global avg จาก GAS fallback คำนวณเอง
   const globalAvg = isWater
-    ? (rows._globalAvgWater || Math.round(roomRows.reduce((s, r) => s + r.waterUnit, 0) / roomRows.length))
-    : (rows._globalAvgElec  || Math.round(roomRows.reduce((s, r) => s + r.elecUnit,  0) / roomRows.length));
+    ? (rows._globalAvgWater || Math.round(roomRows.reduce((s,r) => s + r.waterUnit, 0) / roomRows.length))
+    : (rows._globalAvgElec  || Math.round(roomRows.reduce((s,r) => s + r.elecUnit,  0) / roomRows.length));
+
   const vals = roomRows
-    .map(r => ({ room: r.room, val: r[unitKey], warn: r[warnKey], isAlert: r[alertKey], usedBaseline: r.usedBaseline, pct: r[isWater ? 'waterPct' : 'elecPct'] || 0 }))
-    .sort((a, b) => b.val - a.val);
-  const max    = Math.max(...vals.map(r => r.val), 1);
+    .map(r => ({ room: r.room, val: r[unitKey], pct: r[pctKey]||0, warn: r[warnKey], isAlert: r[alertKey], usedBaseline: r.usedBaseline }))
+    .sort((a,b) => b.val - a.val);
+
+  const max = Math.max(...vals.map(r => r.val), 1);
+
   document.getElementById('usage-avg-label').textContent =
     `🔴 เส้น = เฉลี่ยรวม ${globalAvg} หน่วย  |  ⚠️ แจ้งเตือนเทียบห้องตัวเอง 3 เดือนก่อน`;
-  const alerts    = vals.filter(r => r.isAlert || r.warn);
+
+  // alerts
+  const alerts = vals.filter(r => r.isAlert || r.warn);
   const alertCard = document.getElementById('usage-alert-card');
   if (alerts.length > 0) {
     alertCard.style.display = 'block';
@@ -725,25 +586,34 @@ function renderUsage() {
       const badge = r.isAlert ? '🔴 สูงมาก' : '🟠 สูง';
       const label = isWater ? 'น้ำ' : 'ไฟ';
       const src   = r.usedBaseline ? 'เทียบห้องตัวเอง' : 'เทียบค่าเฉลี่ย';
-      return `<div class="alert-item"><div><div class="alert-room">ห้อง ${r.room}</div><div class="alert-detail">${label} ${r.val} หน่วย — สูงกว่าปกติ ${r.pct}% (${src})</div></div><span class="alert-badge">${badge}</span></div>`;
+      return `<div class="alert-item">
+        <div>
+          <div class="alert-room">ห้อง ${r.room}</div>
+          <div class="alert-detail">${label} ${r.val} หน่วย — สูงกว่าปกติ ${r.pct}% (${src})</div>
+        </div>
+        <span class="alert-badge">${badge}</span>
+      </div>`;
     }).join('');
-  } else alertCard.style.display = 'none';
+  } else { alertCard.style.display = 'none'; }
 
+  // bars — เส้นแดง = global avg
   const avgPct = Math.round((globalAvg / max) * 100);
   document.getElementById('usage-bars').innerHTML = vals.map(r => {
     const pct   = Math.round((r.val / max) * 100);
     const color = r.isAlert ? '#DC2626' : r.warn ? '#EF9F27' : '#27A896';
-    return `<div class="bar-row"><div class="bar-label">${r.room}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div><div class="avg-line" style="left:${avgPct}%"></div></div><div class="bar-val">${r.val}</div></div>`;
+    return `<div class="bar-row">
+      <div class="bar-label">${r.room}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%;background:${color}"></div>
+        <div class="avg-line" style="left:${avgPct}%"></div>
+      </div>
+      <div class="bar-val">${r.val}</div>
+    </div>`;
   }).join('');
 }
 
-// ============================================================
-//  METER
-// ============================================================
-//  METER
-// ============================================================
 // ── METER (ตารางจดมิเตอร์ — ราคาต่อหน่วยใช้ค่าในชีท ไม่ส่งจากหน้านี้) ──
-let METER = {}, meterFilter = 'all', meterFloor = 0;
+let METER = {}, meterFilter = 'all', meterFloor = 0, METER_SHEET = '';
 const floorOf = room => Number(String(room).trim()[0]) || 0;
 const meterViewOnly = () => userRole === 'PARTNER';
 
@@ -752,6 +622,7 @@ async function loadMeterData() {
   try {
     const result = await callGAS('getMeterData');
     if (!result.success) { document.getElementById('m-note').textContent = '❌ โหลดข้อมูลมิเตอร์ไม่ได้'; return; }
+    METER_SHEET = result.sheetName || '';
     document.getElementById('meter-month').textContent =
       formatThaiMonth((result.sheetName||'').replace('BILL_','').replace('_','-'));
     METER = {};
@@ -850,7 +721,7 @@ async function saveMeterRow(m) {
       floor: floorOf(m.room),
       meters: [{ room: String(m.room), water: String(m.wn), electric: String(m.en) }]   // ไม่ส่งราคา → ชีทคงราคาเดิมของห้อง
     });
-    if (res && res.saved && res.saved.length) { m.saved = true; m.dirty = false; }
+    if (res && res.saved && res.saved.length) { m.saved = true; m.dirty = false; showToast('✅ ห้อง ' + m.room + ' บันทึกลงชีท ' + (METER_SHEET || ''), 'success', 1800); }
     else showToast('❌ ' + ((res && res.errors && res.errors[0]) || 'บันทึกไม่สำเร็จ'), 'error', 4000);
   } catch (err) { showToast('❌ บันทึกไม่สำเร็จ: ' + (err.message || err), 'error', 4000); }
   m.busy = false; refreshMeterRow(m); updateMeterProgress();
@@ -892,660 +763,60 @@ async function saveMeterRow(m) {
   });
 })();
 
-
-// ============================================================
-//  YEARLY
-// ============================================================
-const MONTH_LABELS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-let barChart = null, lineChart = null;
+// ── YEARLY ──
+const MONTH_LABELS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+let barChart=null,lineChart=null;
 
 function initYearSelect() {
-  const sel = document.getElementById('year-select');
-  const now = new Date().getFullYear();
-  for (let i = 0; i < 3; i++) {
-    const y   = now - i;
-    const opt = document.createElement('option');
-    opt.value = y;
-    opt.textContent = 'พ.ศ. ' + (y + 543) + '  (ค.ศ. ' + y + ')';
-    if (i === 0) opt.selected = true;
+  const sel=document.getElementById('year-select'),now=new Date().getFullYear();
+  for(let i=0;i<3;i++){
+    const y=now-i,opt=document.createElement('option');
+    opt.value=y; opt.textContent='พ.ศ. '+(y+543)+'  (ค.ศ. '+y+')';
+    if(i===0) opt.selected=true;
     sel.appendChild(opt);
   }
 }
-
 async function loadYearly() {
-  const year = document.getElementById('year-select').value;
+  const year=document.getElementById('year-select').value;
   try {
-    const data = await callGAS('getYearCompareData', { year: Number(year) });
-    renderYearCharts(data, year);
-    renderCompareTable(data, year);
-  } catch (err) { showToast('❌ โหลดข้อมูลไม่ได้: ' + err.message, 'error'); }
+    const data=await callGAS('getYearCompareData',{year:Number(year)});
+    renderYearCharts(data,year); renderCompareTable(data,year);
+  } catch(err){showToast('❌ โหลดข้อมูลไม่ได้: '+err.message,'error');}
 }
-
-function renderYearCharts(data, year) {
-  const cur = data.current, prev = data.prev;
-  function toArr(md, key) {
-    const m = {};
-    if (md) md.forEach(x => { m[x.month] = x[key] || 0; });
-    return MONTH_LABELS.map(l => m[l] || 0);
-  }
-  const cI = toArr(cur?.monthlyData, 'income'),  cE = toArr(cur?.monthlyData, 'expense'), cP = toArr(cur?.monthlyData, 'profit');
-  const pP = toArr(prev?.monthlyData, 'profit');
-  const thY = Number(year) + 543, thYP = Number(year) - 1 + 543;
-  const bCtx = document.getElementById('year-bar-chart').getContext('2d');
-  if (barChart) barChart.destroy();
-  barChart = new Chart(bCtx, {
-    type: 'bar',
-    data: { labels: MONTH_LABELS, datasets: [
-      { label: 'รายรับ',  data: cI, backgroundColor: 'rgba(22,163,74,0.7)',  borderRadius: 4 },
-      { label: 'รายจ่าย', data: cE, backgroundColor: 'rgba(220,38,38,0.7)',  borderRadius: 4 },
-      { label: 'กำไร',    data: cP, backgroundColor: 'rgba(29,78,216,0.7)',  borderRadius: 4 }
-    ]},
-    options: { responsive: true, plugins: { legend: { position: 'top', labels: { font: { family: 'Sarabun', size: 13 } } }, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + Number(ctx.raw).toLocaleString('th-TH') + ' บาท' } } }, scales: { x: { ticks: { font: { family: 'Sarabun', size: 12 } } }, y: { ticks: { font: { family: 'Sarabun', size: 11 }, callback: v => Number(v).toLocaleString('th-TH') } } } }
-  });
-  const lCtx = document.getElementById('year-line-chart').getContext('2d');
-  if (lineChart) lineChart.destroy();
-  lineChart = new Chart(lCtx, {
-    type: 'line',
-    data: { labels: MONTH_LABELS, datasets: [
-      { label: 'กำไร พ.ศ. ' + thY,  data: cP, borderColor: '#1D4ED8', backgroundColor: 'rgba(29,78,216,0.1)', borderWidth: 2, pointRadius: 4, tension: 0.3, fill: true },
-      { label: 'กำไร พ.ศ. ' + thYP, data: pP, borderColor: '#9CA3AF', backgroundColor: 'rgba(156,163,175,0.1)', borderWidth: 2, pointRadius: 4, tension: 0.3, borderDash: [5,5], fill: false }
-    ]},
-    options: { responsive: true, plugins: { legend: { position: 'top', labels: { font: { family: 'Sarabun', size: 13 } } }, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + Number(ctx.raw).toLocaleString('th-TH') + ' บาท' } } }, scales: { x: { ticks: { font: { family: 'Sarabun', size: 12 } } }, y: { ticks: { font: { family: 'Sarabun', size: 11 }, callback: v => Number(v).toLocaleString('th-TH') } } } }
-  });
+function renderYearCharts(data,year) {
+  const thY=Number(year)+543,thYP=Number(year)-1+543,cur=data.current,prev=data.prev;
+  function toArr(md,key){const m={};if(md)md.forEach(x=>{m[x.month]=x[key]||0;});return MONTH_LABELS.map(l=>m[l]||0);}
+  const cI=toArr(cur?.monthlyData,'income'),cE=toArr(cur?.monthlyData,'expense'),cP=toArr(cur?.monthlyData,'profit'),pP=toArr(prev?.monthlyData,'profit');
+  const bCtx=document.getElementById('year-bar-chart').getContext('2d');
+  if(barChart) barChart.destroy();
+  barChart=new Chart(bCtx,{type:'bar',data:{labels:MONTH_LABELS,datasets:[{label:'รายรับ',data:cI,backgroundColor:'rgba(22,163,74,0.7)',borderRadius:4},{label:'รายจ่าย',data:cE,backgroundColor:'rgba(220,38,38,0.7)',borderRadius:4},{label:'กำไร',data:cP,backgroundColor:'rgba(29,78,216,0.7)',borderRadius:4}]},options:{responsive:true,plugins:{legend:{position:'top',labels:{font:{family:'Sarabun',size:13}}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+Number(ctx.raw).toLocaleString('th-TH')+' บาท'}}},scales:{x:{ticks:{font:{family:'Sarabun',size:12}}},y:{ticks:{font:{family:'Sarabun',size:11},callback:v=>Number(v).toLocaleString('th-TH')}}}}});
+  const lCtx=document.getElementById('year-line-chart').getContext('2d');
+  if(lineChart) lineChart.destroy();
+  lineChart=new Chart(lCtx,{type:'line',data:{labels:MONTH_LABELS,datasets:[{label:'กำไร พ.ศ. '+thY,data:cP,borderColor:'#1D4ED8',backgroundColor:'rgba(29,78,216,0.1)',borderWidth:2,pointRadius:4,tension:0.3,fill:true},{label:'กำไร พ.ศ. '+thYP,data:pP,borderColor:'#9CA3AF',backgroundColor:'rgba(156,163,175,0.1)',borderWidth:2,pointRadius:4,tension:0.3,borderDash:[5,5],fill:false}]},options:{responsive:true,plugins:{legend:{position:'top',labels:{font:{family:'Sarabun',size:13}}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+Number(ctx.raw).toLocaleString('th-TH')+' บาท'}}},scales:{x:{ticks:{font:{family:'Sarabun',size:12}}},y:{ticks:{font:{family:'Sarabun',size:11},callback:v=>Number(v).toLocaleString('th-TH')}}}}});
 }
-
-function renderCompareTable(data, year) {
-  const thY = Number(year) + 543, thYP = Number(year) - 1 + 543;
-  const cur = data.current, prev = data.prev;
-  document.getElementById('th-cur-income').textContent  = 'รับ '   + thY;
-  document.getElementById('th-prev-income').textContent = 'รับ '   + thYP;
-  document.getElementById('th-cur-expense').textContent = 'จ่าย '  + thY;
-  document.getElementById('th-prev-expense').textContent= 'จ่าย '  + thYP;
-  document.getElementById('th-cur-profit').textContent  = 'กำไร '  + thY;
-  document.getElementById('th-prev-profit').textContent = 'กำไร '  + thYP;
-  function toMap(md, key) {
-    const m = {};
-    if (md) md.forEach(x => { m[x.month] = x[key] || 0; });
-    return m;
-  }
-  const cI = toMap(cur?.monthlyData,'income'),   cE = toMap(cur?.monthlyData,'expense'),  cP = toMap(cur?.monthlyData,'profit');
-  const pI = toMap(prev?.monthlyData,'income'),  pE = toMap(prev?.monthlyData,'expense'), pP = toMap(prev?.monthlyData,'profit');
-  const fmt = n => n ? Number(n).toLocaleString('th-TH') : '-';
-  const pc  = n => n > 0 ? '#16A34A' : n < 0 ? '#DC2626' : '#6B7280';
-  const tbody  = document.getElementById('compare-tbody');
-  tbody.innerHTML = '';
-  const all    = new Set([...Object.keys(cI), ...Object.keys(pI)]);
-  const sorted = MONTH_LABELS.filter(m => all.has(m));
-  let tCI = 0, tPI = 0, tCE = 0, tPE = 0, tCP = 0, tPP = 0;
-  sorted.forEach(m => {
-    const ci = cI[m]||0, pi = pI[m]||0, ce = cE[m]||0, pe = pE[m]||0, cp = cP[m]||0, pp = pP[m]||0;
-    tCI += ci; tPI += pi; tCE += ce; tPE += pe; tCP += cp; tPP += pp;
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${m}</td><td class="text-income">${fmt(ci)}</td><td style="color:#6B7280">${fmt(pi)}</td><td class="text-expense">${fmt(ce)}</td><td style="color:#9CA3AF">${fmt(pe)}</td><td style="color:${pc(cp)}">${fmt(cp)}</td><td style="color:${pc(pp)}">${fmt(pp)}</td>`;
+function renderCompareTable(data,year) {
+  const thY=Number(year)+543,thYP=Number(year)-1+543,cur=data.current,prev=data.prev;
+  document.getElementById('th-cur-income').textContent='รับ '+thY; document.getElementById('th-prev-income').textContent='รับ '+thYP;
+  document.getElementById('th-cur-expense').textContent='จ่าย '+thY; document.getElementById('th-prev-expense').textContent='จ่าย '+thYP;
+  document.getElementById('th-cur-profit').textContent='กำไร '+thY; document.getElementById('th-prev-profit').textContent='กำไร '+thYP;
+  function toMap(md,key){const m={};if(md)md.forEach(x=>{m[x.month]=x[key]||0;});return m;}
+  const cI=toMap(cur?.monthlyData,'income'),cE=toMap(cur?.monthlyData,'expense'),cP=toMap(cur?.monthlyData,'profit');
+  const pI=toMap(prev?.monthlyData,'income'),pE=toMap(prev?.monthlyData,'expense'),pP=toMap(prev?.monthlyData,'profit');
+  const fmt=n=>n?Number(n).toLocaleString('th-TH'):'-',pc=n=>n>0?'#16A34A':n<0?'#DC2626':'#6B7280';
+  const tbody=document.getElementById('compare-tbody'); tbody.innerHTML='';
+  const all=new Set([...Object.keys(cI),...Object.keys(pI)]),sorted=MONTH_LABELS.filter(m=>all.has(m));
+  let tCI=0,tPI=0,tCE=0,tPE=0,tCP=0,tPP=0;
+  sorted.forEach(m=>{
+    const ci=cI[m]||0,pi=pI[m]||0,ce=cE[m]||0,pe=pE[m]||0,cp=cP[m]||0,pp=pP[m]||0;
+    tCI+=ci;tPI+=pi;tCE+=ce;tPE+=pe;tCP+=cp;tPP+=pp;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${m}</td><td class="text-income">${fmt(ci)}</td><td style="color:#6B7280">${fmt(pi)}</td><td class="text-expense">${fmt(ce)}</td><td style="color:#9CA3AF">${fmt(pe)}</td><td style="color:${pc(cp)}">${fmt(cp)}</td><td style="color:${pc(pp)}">${fmt(pp)}</td>`;
     tbody.appendChild(tr);
   });
-  const tfr = document.createElement('tr');
-  tfr.style.background = '#F9FAFB';
-  tfr.innerHTML = `<td>รวม</td><td class="text-income">${fmt(tCI)}</td><td style="color:#6B7280">${fmt(tPI)}</td><td class="text-expense">${fmt(tCE)}</td><td style="color:#9CA3AF">${fmt(tPE)}</td><td style="color:${pc(tCP)}">${fmt(tCP)}</td><td style="color:${pc(tPP)}">${fmt(tPP)}</td>`;
+  const tfr=document.createElement('tr'); tfr.style.background='#F9FAFB';
+  tfr.innerHTML=`<td>รวม</td><td class="text-income">${fmt(tCI)}</td><td style="color:#6B7280">${fmt(tPI)}</td><td class="text-expense">${fmt(tCE)}</td><td style="color:#9CA3AF">${fmt(tPE)}</td><td style="color:${pc(tCP)}">${fmt(tCP)}</td><td style="color:${pc(tPP)}">${fmt(tPP)}</td>`;
   tbody.appendChild(tfr);
 }
-
-// ============================================================
-//  LOOTBOX — เชื่อม GAS จริง
-// ============================================================
-
-/**
- * โหลด lootbox สำหรับ Admin mode (ใช้ LIFF profile)
- */
-/**
- * loadLootBox — Admin mode (ดึงด้วย LINE userId)
- */
-async function loadLootBox() {
-  document.getElementById('lb-grid').innerHTML =
-    '<div style="grid-column:1/-1;text-align:center;color:#94A3B8;padding:30px">⏳ กำลังโหลด...</div>';
-
-  if (!liffReady) {
-    document.getElementById('lb-grid').innerHTML =
-      '<div style="grid-column:1/-1;text-align:center;color:#EF4444;padding:30px">❌ ไม่พร้อม กรุณาเปิดผ่าน LINE ครับ</div>';
-    return;
-  }
-  if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
-
-  try {
-    if (!liffProfile) liffProfile = await liff.getProfile();
-    lbUserId = liffProfile.userId;
-    const result = await callGAS('getLootBoxData', { userId: lbUserId });
-    if (!result.success) { showToast('❌ ' + result.message, 'error'); return; }
-    _renderLootBoxPage(result);
-  } catch (e) {
-    showToast('❌ โหลดไม่ได้', 'error');
-    document.getElementById('lb-grid').innerHTML =
-      '<div style="grid-column:1/-1;text-align:center;color:#EF4444;padding:30px">❌ โหลดข้อมูลไม่ได้</div>';
-  }
-}
-
-/**
- * loadLootBoxForRoom — Tenant mode (ดึงด้วย roomNo โดยตรง)
- * ใช้กรณี ?room=xxx&loot=1 มาจาก LINE
- */
-async function loadLootBoxForRoom(roomNo) {
-  document.getElementById('lb-grid').innerHTML =
-    '<div style="grid-column:1/-1;text-align:center;color:#94A3B8;padding:30px">⏳ กำลังโหลด...</div>';
-  try {
-    const result = await callGAS('getLootBoxDataByRoom', { roomNo });
-    if (!result.success) {
-      document.getElementById('lb-grid').innerHTML =
-        `<div style="grid-column:1/-1;text-align:center;color:#EF4444;padding:30px">❌ ${result.message || 'โหลดไม่ได้'}</div>`;
-      return;
-    }
-    _renderLootBoxPage(result);
-  } catch (e) {
-    document.getElementById('lb-grid').innerHTML =
-      '<div style="grid-column:1/-1;text-align:center;color:#EF4444;padding:30px">❌ โหลดข้อมูลไม่ได้</div>';
-  }
-}
-
-/**
- * _renderLootBoxPage — render header + grid จาก result ที่ได้จาก GAS
- */
-function _renderLootBoxPage(result) {
-  document.getElementById('lb-room-label').textContent  = result.roomNo ? 'ห้อง ' + result.roomNo : '';
-  document.getElementById('lb-count').textContent       = result.totalBox || 0;
-  renderLootGrid(result.boxes || {});
-}
-
-/**
- * เปิดกล่องโดยตรงจาก URL ?room=xxx&token=xxx (กดจาก LINE)
- */
-async function openDirectLootBox(room, token) {
-  // แสดง popup เปิดทันที
-  document.getElementById('lb-spin-state').style.display = 'block';
-  document.getElementById('lb-result-state').classList.remove('show');
-  document.getElementById('lb-popup-title').textContent = 'กำลังเปิดกล่องสุ่ม...';
-  document.getElementById('lb-overlay').classList.add('show');
-
-  try {
-    const result = await callGAS('openLootBox', { token });
-    setTimeout(() => {
-      if (!result.success) {
-        document.getElementById('lb-overlay').classList.remove('show');
-        // แสดง error บน page lootbox
-        document.getElementById('lb-grid').innerHTML = `
-          <div style="grid-column:1/-1;text-align:center;padding:40px">
-            <div style="font-size:48px;margin-bottom:16px">${result.message === 'เปิดแล้ว' ? '🎁' : '❌'}</div>
-            <div style="font-size:18px;font-weight:700;color:#F1F5F9;margin-bottom:8px">
-              ${result.message === 'เปิดแล้ว' ? 'กล่องนี้เปิดไปแล้วครับ' : result.message || 'เกิดข้อผิดพลาด'}
-            </div>
-            <div style="font-size:14px;color:#94A3B8">ห้อง ${room}</div>
-          </div>`;
-        return;
-      }
-      document.getElementById('lb-spin-state').style.display = 'none';
-      document.getElementById('lb-result-icon').textContent   = getLootIcon(result.discount_amount);
-      document.getElementById('lb-result-name').textContent   = result.prize_name;
-      document.getElementById('lb-result-amount').textContent = result.discount_amount;
-      document.getElementById('lb-result-state').classList.add('show');
-      spawnLootConfetti();
-    }, 2000);
-  } catch (e) {
-    document.getElementById('lb-overlay').classList.remove('show');
-    showToast('❌ ' + e.message, 'error');
-  }
-}
-
-/**
- * render grid 4 กล่อง จาก data ที่ได้จาก GAS
- * boxes = { 7: {token, opened}, 14: {...}, 21: {...}, 28: {...} }
- */
-function renderLootGrid(boxes) {
-  const grid = document.getElementById('lb-grid');
-  grid.innerHTML = '';
-
-  LB_CONFIG.forEach(cfg => {
-    const info     = boxes[cfg.milestone] || {};
-    const hasBox   = info.token && !info.opened;   // มีกล่อง ยังไม่เปิด
-    const isOpened = info.token &&  info.opened;   // เปิดแล้ว
-    const isLocked = !info.token;                  // ยังไม่ถึงรอบ
-    const icon     = isOpened ? '🎁' : isLocked ? '🔒' : '🎁';
-
-    const card = document.createElement('div');
-    card.className = 'lb-card' + (isOpened ? ' used' : '') + (isLocked ? ' locked' : '');
-    card.id = 'lb-card-' + cfg.milestone;
-    card.innerHTML = `
-      <div class="lb-icon-wrap">
-        <div class="lb-circle ${cfg.theme}">
-          <div class="lb-arc ${cfg.theme}"></div>
-          ${icon}
-        </div>
-      </div>
-      <div class="lb-name">${cfg.name}</div>
-      <div class="lb-desc">${isOpened ? 'เปิดแล้ว' : isLocked ? 'ยังไม่ถึงรอบ' : cfg.desc}</div>
-      <div class="lb-ms ${cfg.ms}">ครบ ${cfg.milestone} วัน</div>`;
-
-    if (hasBox) {
-      card.onclick = () => startLootOpen(cfg.milestone, cfg.name, info.token);
-    }
-    grid.appendChild(card);
-  });
-}
-
-/**
- * กดเปิดกล่อง → เรียก GAS openLootBox
- */
-function startLootOpen(milestone, name, token) {
-  if (lbOpening) return;
-  lbOpening = true;
-
-  document.getElementById('lb-spin-state').style.display = 'block';
-  document.getElementById('lb-result-state').classList.remove('show');
-  document.getElementById('lb-popup-title').textContent  = `กำลังเปิด ${name}...`;
-  document.getElementById('lb-overlay').classList.add('show');
-
-  callGAS('openLootBox', { token })
-    .then(result => {
-      setTimeout(() => {
-        if (!result.success) {
-          closeLootPopup();
-          showToast('❌ ' + (result.message || 'เกิดข้อผิดพลาด'), 'error');
-          lbOpening = false;
-          return;
-        }
-        // แสดงผล
-        document.getElementById('lb-spin-state').style.display = 'none';
-        document.getElementById('lb-result-icon').innerHTML = getLootIcon(result.discount_amount);
-        document.getElementById('lb-result-name').textContent   = result.prize_name;
-        document.getElementById('lb-result-amount').textContent = result.discount_amount;
-        document.getElementById('lb-result-state').classList.add('show');
-
-        // update card
-        const card = document.getElementById('lb-card-' + milestone);
-        if (card) {
-          card.classList.add('used');
-          card.querySelector('.lb-circle').innerHTML = `<div class="lb-arc ${LB_CONFIG.find(c=>c.milestone===milestone)?.theme}"></div>🎁`;
-          card.querySelector('.lb-desc').textContent = 'เปิดแล้ว';
-          card.onclick = null;
-        }
-        const cur = Number(document.getElementById('lb-count').textContent) || 0;
-        document.getElementById('lb-count').textContent = Math.max(0, cur - 1);
-
-        spawnLootConfetti();
-        lbOpening = false;
-      }, 2000);
-    })
-    .catch(() => {
-      closeLootPopup();
-      showToast('❌ เกิดข้อผิดพลาด', 'error');
-      lbOpening = false;
-    });
-}
-function getLootIcon(amount) {
-  const big    = amount >= 50;
-  const medium = amount >= 20;
-
-  const c1 = big ? '#FFD700' : medium ? '#FACC15' : '#D4A017'; // กลาง
-const c2 = big ? '#FF8C00' : medium ? '#D97706' : '#92400E'; // ขอบเข้ม
-const c3 = big ? '#FFF9C4' : medium ? '#FEF08A' : '#FDE68A'; // highlight
-
-const glow = big ? '#FFD700' : medium ? '#FACC15' : '#D4A017';
-
-  const sz = 88;
-  const uid = 'coin-' + Math.random().toString(36).substr(2, 9);
-
-  return `
-  <svg width="${sz}" height="${sz}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-
-    <defs>
-      <radialGradient id="${uid}-coin" cx="35%" cy="28%" r="65%">
-        <stop offset="0%" stop-color="${c3}"/>
-        <stop offset="55%" stop-color="${c1}"/>
-        <stop offset="100%" stop-color="${c2}"/>
-      </radialGradient>
-
-      <radialGradient id="${uid}-rim" cx="50%" cy="50%" r="50%">
-        <stop offset="70%" stop-color="${c2}"/>
-        <stop offset="100%" stop-color="${c1}"/>
-      </radialGradient>
-
-      <!-- glow -->
-      <radialGradient id="${uid}-glow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="${glow}" stop-opacity="0.6"/>
-        <stop offset="100%" stop-color="${glow}" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-
-    <!-- glow -->
-    <circle cx="50" cy="50" r="46" fill="url(#${uid}-glow)"/>
-
-    <!-- shadow (เข้มขึ้น) -->
-    <ellipse cx="50" cy="92" rx="26" ry="7" fill="rgba(0,0,0,0.35)"/>
-
-    <!-- rim -->
-    <circle cx="50" cy="48" r="42" fill="url(#${uid}-rim)"/>
-
-    <!-- coin -->
-    <circle cx="50" cy="48" r="34" fill="url(#${uid}-coin)"/>
-
-    <!-- inner ring -->
-    <circle cx="50" cy="48" r="32" fill="none" stroke="${c3}" stroke-width="2" opacity="0.7"/>
-
-    <!-- highlight (ชัดขึ้น) -->
-    <ellipse cx="42" cy="28" rx="18" ry="8" fill="white" opacity="0.35"/>
-
-    <!-- symbol -->
-    <text x="50" y="58"
-      text-anchor="middle"
-      font-size="34"
-      font-weight="900"
-      font-family="Arial Black, Arial"
-      fill="${c2}"
-      stroke="${c3}"
-      stroke-width="1.4">฿</text>
-
-    <!-- sparkles (จัดตำแหน่งใหม่ให้บาลานซ์) -->
-    <g fill="white" opacity="0.9">
-    <animate attributeName="opacity" values="0.4;1;0.4" dur="1.2s" repeatCount="indefinite"/>
-      <polygon points="18,22 20,28 26,30 20,32 18,38 16,32 10,30 16,28"/>
-      <polygon points="72,38 74,44 80,46 74,48 72,54 70,48 64,46 70,44"/>
-      <polygon points="60,16 61,20 65,21 61,22 60,26 59,22 55,21 59,20"/>
-    </g>
-
-  </svg>`;
-}
-function closeLootPopup() {
-  document.getElementById('lb-overlay').classList.remove('show');
-  document.getElementById('lb-confetti').classList.remove('show');
-  document.getElementById('lb-confetti').innerHTML = '';
-  lbOpening = false;
-}
-
-function spawnLootConfetti() {
-  const wrap   = document.getElementById('lb-confetti');
-  const colors = ['#F59E0B','#14B8A6','#8B5CF6','#EF4444','#10B981','#F472B6'];
-  wrap.innerHTML = '';
-  wrap.classList.add('show');
-  for (let i = 0; i < 60; i++) {
-    const dot = document.createElement('div');
-    dot.className = 'lb-dot';
-    dot.style.left              = Math.random() * 100 + 'vw';
-    dot.style.background        = colors[Math.floor(Math.random() * colors.length)];
-    dot.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
-    dot.style.animationDelay    = (Math.random() * 0.8) + 's';
-    dot.style.width  = (Math.random() * 8 + 4) + 'px';
-    dot.style.height = (Math.random() * 8 + 4) + 'px';
-    wrap.appendChild(dot);
-  }
-  setTimeout(() => wrap.classList.remove('show'), 4000);
-}
-
-// ============================================================
-//  TENANT DASHBOARD
-// ============================================================
-let tenantData = {}, currentTenantTab = 'elec', tenantChart = null;
-
-function avg5(arr) {
-  const slice = (arr || []).slice(0, -1).filter(v => v !== null && v !== undefined);
-  if (!slice.length) return 0;
-  return Math.round(slice.reduce((a, b) => a + b, 0) / slice.length);
-}
-
-function setDelta(id, pct) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  if      (pct > 15)  { el.textContent = '▲ ' + pct + '% จากเฉลี่ย';          el.style.color = '#DC2626'; }
-  else if (pct < -5)  { el.textContent = '▼ ' + Math.abs(pct) + '% จากเฉลี่ย'; el.style.color = '#16A34A'; }
-  else                { el.textContent = 'ปกติ';                                  el.style.color = '#9CA3AF'; }
-}
-
-async function loadTenantDashboard(room, isAdminView = false) {
-  document.getElementById('t-room-no').textContent    = room;
-  document.getElementById('admin-name').textContent   = 'ข้อมูลห้อง ' + room;
-  document.getElementById('t-tier-label').textContent = 'กำลังโหลด...';
-  document.getElementById('t-tier-emoji').textContent = '⏳';
-  document.getElementById('t-dur').textContent        = '';
-  document.getElementById('t-bills').innerHTML = `<div style="text-align:center;padding:40px;color:#9CA3AF"><div style="font-size:36px;margin-bottom:12px">⏳</div><div>กำลังโหลด...</div></div>`;
-  ['t-elec','t-water','t-total','t-points'].forEach(id => document.getElementById(id).textContent = '...');
-
-  try {
-    const data = await callGAS('getTenantDashboard', { room });
-    if (!data.success) { showToast('❌ ไม่พบข้อมูลห้อง ' + room, 'error'); return; }
-    tenantData = data;
-
-    document.getElementById('t-tier-emoji').textContent  = data.tierEmoji  || '🏠';
-    document.getElementById('t-tier-label').textContent  = data.tierLabel  || 'Member';
-    document.getElementById('t-dur').textContent         = data.dur        || '';
-    document.getElementById('t-progress-fill').style.width = (data.tierProgress || 0) + '%';
-    document.getElementById('t-next-tier').textContent   = data.tierNextLabel
-      ? `อีก ${data.tierMonthsLeft} เดือน → ${data.tierNextEmoji} ${data.tierNextLabel}`
-      : '🏆 ระดับสูงสุดแล้ว!';
-
-    const lastIdx = [...(data.electric || [])].map((v,i) => v !== null ? i : -1).filter(i => i >= 0).pop() ?? -1;
-    if (lastIdx < 0) {
-      ['t-elec','t-water','t-total'].forEach(id => document.getElementById(id).textContent = '-');
-      renderTenantChart(); return;
-    }
-
-    const elec   = data.electric[lastIdx] || 0;
-    const water  = data.water[lastIdx]    || 0;
-    const total  = data.bills[0]?.total   || 0;
-    const points = data.monthPoints       || 0;
-    const avgElec   = avg5(data.electric);
-    const avgWater  = avg5(data.water);
-    const diffElec  = avgElec  ? Math.round(((elec  - avgElec)  / avgElec)  * 100) : 0;
-    const diffWater = avgWater ? Math.round(((water - avgWater) / avgWater) * 100) : 0;
-
-    document.getElementById('t-elec').textContent   = '฿ ' + elec.toLocaleString('th-TH');
-    document.getElementById('t-water').textContent  = '฿ ' + water.toLocaleString('th-TH');
-    document.getElementById('t-total').textContent  = '฿ ' + total.toLocaleString('th-TH');
-    document.getElementById('t-points').textContent = points;
-    setDelta('t-elec-delta',  diffElec);
-    setDelta('t-water-delta', diffWater);
-
-    const lastMonth = (data.months || [])[lastIdx] || '';
-    if (lastMonth) {
-      const [y, m] = lastMonth.split('-');
-      const dueMonth = Number(m) === 12
-        ? (Number(y) + 1) + '-01'
-        : y + '-' + String(Number(m) + 1).padStart(2, '0');
-      document.getElementById('t-due').textContent = 'ครบกำหนด 5 ' + formatThaiMonthShort(dueMonth);
-    }
-
-    if (diffElec > 20) {
-      const al = document.getElementById('t-alert');
-      al.style.display = 'block';
-      al.textContent = '⚠️ ค่าไฟเดือนนี้สูงกว่าค่าเฉลี่ย 5 เดือนที่ผ่านมา ' + diffElec + '% — ลองตรวจสอบเครื่องใช้ไฟฟ้าในห้องครับ';
-    }
-
-    document.getElementById('t-bills').innerHTML = (data.bills || []).length
-      ? data.bills.map(b => {
-          const paid = String(b.paid).trim() === 'PAID';
-          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid rgba(0,0,0,0.05)">
-            <span style="font-size:15px;color:#1F2937">${formatThaiMonth(b.month)}</span>
-            <div style="display:flex;align-items:center;gap:10px">
-              <span style="font-size:15px;font-weight:700">฿ ${Number(b.total).toLocaleString('th-TH')}</span>
-              <span style="font-size:12px;padding:3px 12px;border-radius:99px;font-weight:700;background:${paid?'#D1FAE5':'#FEF3C7'};color:${paid?'#065F46':'#92400E'}">${paid?'ชำระแล้ว':'รอชำระ'}</span>
-            </div>
-          </div>`;
-        }).join('')
-      : '<div style="text-align:center;color:#9CA3AF;padding:20px">ไม่พบข้อมูลบิล</div>';
-
-    if (isAdminView) {
-      document.getElementById('t-admin-bar').style.display = 'block';
-      const sel = document.getElementById('t-room-select');
-      if (!sel.options.length) {
-        const allRooms = [
-          ...Array.from({ length: 10 }, (_, i) => 101 + i),
-          ...Array.from({ length: 10 }, (_, i) => 201 + i),
-          ...Array.from({ length: 10 }, (_, i) => 301 + i)
-        ];
-        allRooms.forEach(r => {
-          const opt = document.createElement('option');
-          opt.value = r; opt.textContent = 'ห้อง ' + r;
-          if (String(r) === String(room)) opt.selected = true;
-          sel.appendChild(opt);
-        });
-      } else { sel.value = room; }
-    }
-
-    renderTenantChart();
-  } catch (e) {
-    showToast('❌ ' + e.message, 'error');
-    document.getElementById('t-bills').innerHTML = '<div style="text-align:center;color:#DC2626;padding:20px">❌ โหลดข้อมูลไม่ได้</div>';
-  }
-}
-
-function switchTenantRoom(room) {
-  document.getElementById('t-alert').style.display = 'none';
-  document.getElementById('t-bills').innerHTML = '<div style="text-align:center;color:#9CA3AF;padding:20px">⏳ กำลังโหลด...</div>';
-  if (tenantChart) { tenantChart.destroy(); tenantChart = null; }
-  loadTenantDashboard(room, true);
-}
-
-function switchTenantTab(tab) {
-  currentTenantTab = tab;
-  document.getElementById('ttab-elec').classList.toggle('active',  tab === 'elec');
-  document.getElementById('ttab-water').classList.toggle('active', tab === 'water');
-  renderTenantChart();
-}
-
-function renderTenantChart() {
-  if (!tenantData.months) return;
-  const isElec  = currentTenantTab === 'elec';
-  const rawData = isElec ? tenantData.electric : tenantData.water;
-  const filtered = tenantData.months
-    .map((m, i) => ({ m, v: rawData[i] }))
-    .filter(x => x.v !== null && x.v !== undefined);
-  if (!filtered.length) return;
-
-  const labels  = filtered.map(x => {
-    const [, mo] = x.m.split('-');
-    return ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][Number(mo) - 1];
-  });
-  const dataArr = filtered.map(x => x.v);
-  const prev    = dataArr.slice(0, -1).filter(v => v > 0);
-  const avgVal  = prev.length ? Math.round(prev.reduce((a, b) => a + b, 0) / prev.length) : 0;
-  const color   = isElec ? '#1D4ED8' : '#27A896';
-  document.getElementById('t-chart-title').textContent =
-    isElec ? '⚡ ค่าไฟย้อนหลัง 6 เดือน' : '💧 ค่าน้ำย้อนหลัง 6 เดือน';
-
-  if (tenantChart) tenantChart.destroy();
-  tenantChart = new Chart(document.getElementById('t-chart'), {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: [
-        {
-          label: isElec ? 'ค่าไฟ (฿)' : 'ค่าน้ำ (฿)',
-          data: dataArr,
-          backgroundColor: dataArr.map((v, i) =>
-            i === dataArr.length - 1 && avgVal && v > avgVal * 1.2 ? '#D85A3099' : color + '99'),
-          borderColor: dataArr.map((v, i) =>
-            i === dataArr.length - 1 && avgVal && v > avgVal * 1.2 ? '#993C1D' : color),
-          borderWidth: 1.5, borderRadius: 6
-        },
-        ...(avgVal ? [{
-          type: 'line', label: 'ค่าเฉลี่ย',
-          data: Array(labels.length).fill(avgVal),
-          borderColor: '#888780', borderWidth: 1, borderDash: [4, 4], pointRadius: 0
-        }] : [])
-      ]
-    },
-    options: {
-      responsive: true,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => '฿ ' + ctx.parsed.y.toLocaleString('th-TH') } } },
-      scales: {
-        x: { grid: { display: false }, ticks: { font: { family: 'Sarabun', size: 12 }, color: '#888780', autoSkip: false } },
-        y: { grid: { color: 'rgba(136,135,128,0.15)' }, ticks: { font: { family: 'Sarabun', size: 11 }, color: '#888780', callback: v => '฿' + v.toLocaleString('th-TH') } }
-      }
-    }
-  });
-}
-
-// ============================================================
-//  BILL SUMMARY
-// ============================================================
-async function loadBillSummary() {
-  const month = document.getElementById('bs-month-select').value;
-  document.getElementById('bs-content').innerHTML =
-    '<div style="text-align:center;color:#9CA3AF;padding:40px">⏳ กำลังโหลด...</div>';
-  try {
-    const data = await callGAS('getBillSummary', { monthKey: month });
-    if (!data.success) { showToast('❌ โหลดไม่ได้', 'error'); return; }
-    const fmt = n => n != null ? Number(n).toLocaleString('th-TH') : '—';
-    const badgeMap = {
-      PAID:     ['ชำระแล้ว', '#D1FAE5', '#065F46'],
-      UNPAID:   ['รอชำระ',   '#FEE2E2', '#991B1B'],
-      LATE:     ['ล่าช้า',   '#FEF3C7', '#92400E'],
-      VACANT:   ['ห้องว่าง', '#F3F4F6', '#6B7280'],
-      MOVE_OUT: ['ย้ายออก',  '#eb6565', '#1E40AF'],
-    };
-    const rows = data.rooms.map(r => {
-      const [label, bg, color] = badgeMap[r.status] || badgeMap['UNPAID'];
-      const isEmpty = r.status === 'VACANT' || r.status === 'MOVE_OUT';
-      return `<div style="display:grid;grid-template-columns:44px 60px 60px 80px 68px;align-items:center;padding:9px 12px;border-bottom:0.5px solid rgba(0,0,0,0.06);gap:6px">
-        <span style="font-size:13px;font-weight:600">${r.room}</span>
-        <span style="font-size:12px;text-align:right;color:${isEmpty?'#9CA3AF':'#1F2937'}">${isEmpty?'—':fmt(r.water)}</span>
-        <span style="font-size:12px;text-align:right;color:${isEmpty?'#9CA3AF':'#1F2937'}">${isEmpty?'—':fmt(r.electric)}</span>
-        <span style="font-size:13px;font-weight:600;text-align:right;color:${isEmpty?'#9CA3AF':'#1F2937'}">${isEmpty?'—':fmt(r.total)}</span>
-        <span style="font-size:10px;padding:2px 7px;border-radius:99px;text-align:center;background:${bg};color:${color};white-space:nowrap">${label}</span>
-      </div>`;
-    });
-    const active      = data.rooms.filter(r => r.status !== 'VACANT' && r.status !== 'MOVE_OUT');
-    const totalWater  = active.reduce((s, r) => s + (Number(r.water)    || 0), 0);
-    const totalElec   = active.reduce((s, r) => s + (Number(r.electric) || 0), 0);
-    const totalAll    = active.reduce((s, r) => s + (Number(r.total)    || 0), 0);
-    const totalUnpaid = active.filter(r => r.status === 'UNPAID').reduce((s, r) => s + (Number(r.total) || 0), 0);
-    const paid    = data.rooms.filter(r => r.status === 'PAID').length;
-    const unpaid  = data.rooms.filter(r => r.status === 'UNPAID').length;
-    const special = data.rooms.filter(r => r.status === 'VACANT' || r.status === 'MOVE_OUT').length;
-
-    document.getElementById('bs-content').innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
-        <div style="background:#F9FAFB;border-radius:10px;padding:10px 12px">
-          <div style="font-size:11px;color:#9CA3AF;margin-bottom:4px">ชำระแล้ว</div>
-          <div style="font-size:20px;font-weight:700;color:#16A34A">${paid}</div>
-        </div>
-        <div style="background:#F9FAFB;border-radius:10px;padding:10px 12px">
-          <div style="font-size:11px;color:#9CA3AF;margin-bottom:4px">รอชำระ</div>
-          <div style="font-size:20px;font-weight:700;color:#DC2626">${unpaid}</div>
-        </div>
-        <div style="background:#F9FAFB;border-radius:10px;padding:10px 12px">
-          <div style="font-size:11px;color:#9CA3AF;margin-bottom:4px">ว่าง/ย้ายออก</div>
-          <div style="font-size:20px;font-weight:700;color:#9CA3AF">${special}</div>
-        </div>
-      </div>
-      <div style="border:0.5px solid rgba(0,0,0,0.08);border-radius:14px;overflow:hidden;margin-bottom:14px">
-        <div style="display:grid;grid-template-columns:44px 60px 60px 80px 68px;padding:9px 12px;background:#F9FAFB;gap:6px">
-          <span style="font-size:11px;color:#9CA3AF">ห้อง</span>
-          <span style="font-size:11px;color:#9CA3AF;text-align:right">ค่าน้ำ</span>
-          <span style="font-size:11px;color:#9CA3AF;text-align:right">ค่าไฟ</span>
-          <span style="font-size:11px;color:#9CA3AF;text-align:right">ยอด (บาท)</span>
-          <span style="font-size:11px;color:#9CA3AF;text-align:center">สถานะ</span>
-        </div>
-        ${rows.join('')}
-        <div style="display:grid;grid-template-columns:44px 60px 60px 80px 68px;align-items:center;padding:9px 12px;background:#F9FAFB;border-top:0.5px solid rgba(0,0,0,0.1);gap:6px">
-          <span style="font-size:11px;font-weight:600;color:#6B7280">รวม</span>
-          <span style="font-size:12px;font-weight:600;text-align:right">${fmt(totalWater)}</span>
-          <span style="font-size:12px;font-weight:600;text-align:right">${fmt(totalElec)}</span>
-          <span style="font-size:13px;font-weight:700;text-align:right">${fmt(totalAll)}</span>
-          <span></span>
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <div style="background:#F9FAFB;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:13px;color:#6B7280">ยอดรวม</span>
-          <span style="font-size:14px;font-weight:700">${fmt(totalAll)}</span>
-        </div>
-        <div style="background:#FEF2F2;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:13px;color:#991B1B">รอชำระ</span>
-          <span style="font-size:14px;font-weight:700;color:#DC2626">${fmt(totalUnpaid)}</span>
-        </div>
-      </div>`;
-  } catch (e) { showToast('❌ ' + e.message, 'error'); }
-}
-
-// ============================================================
-//  START
-// ============================================================
 init();
 </script>
 </body>
