@@ -478,14 +478,14 @@ function bThaiDate(s) {
   return Number(m[3]) + ' ' + th[Number(m[2]) - 1] + ' ' + (Number(m[1]) + 543);
 }
 
-// สถานะจริงของเดือนนั้น = billType ในบิล (ROOM_MASTER เป็นข้อมูลล่วงหน้าสำหรับประกาศห้องว่าง)
-// ซ่อม/จอง ไม่มีใน billType → ถ้าบิลเป็น VACANT และ ROOM_MASTER เป็น ซ่อม/จอง ให้แสดงตามนั้น
+// สถานะจริงของเดือนนั้น = billType ในบิล (ROOM_MASTER เป็นข้อมูลล่วงหน้าสำหรับประกาศห้องว่าง จึงไม่ใช้ตัดสิน)
+// NORMAL = เต็ม(เช่าอยู่) · VACANT = ว่าง · MOVE_OUT = ย้ายออก ; ไม่มีแถวบิล/ค่าอื่น → ใช้ ROOM_MASTER แทน
 function bEffStatus(r) {
   const t = r.bill && r.bill.billType;
   if (t === 'NORMAL') return 'เต็ม';
   if (t === 'MOVE_OUT') return 'ย้ายออก';
-  if (t === 'VACANT') return (r.status === 'ซ่อม' || r.status === 'จอง') ? r.status : 'ว่าง';
-  return r.status;                       // ไม่มีบิลเดือนนี้ → ใช้ ROOM_MASTER
+  if (t === 'VACANT') return 'ว่าง';
+  return r.status;
 }
 
 function initBoardMonthSelect() {
