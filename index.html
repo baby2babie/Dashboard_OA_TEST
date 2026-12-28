@@ -549,7 +549,7 @@ function renderBoard() {
        <div class="s">ว่าง ${cnt('ว่าง')} · จอง ${cnt('จอง')} · ซ่อม ${cnt('ซ่อม')} · ย้ายออก ${cnt('ย้ายออก')}</div></div>
      <div class="rb-stat"><div class="l">ชำระบิลแล้ว</div><div class="v ok">${paid.length} <small>จาก ${billed.length} ห้อง</small></div>
        <div class="s">ยอดรับแล้ว ${bMoney(sum(paid))} บาท</div></div>
-     <div class="rb-stat"><div class="l">ค้างชำระ</div><div class="v bad">${unp.length} <small>ห้อง</small></div>
+     <div class="rb-stat"><div class="l">รอชำระ</div><div class="v bad">${unp.length} <small>ห้อง</small></div>
        <div class="s">ยอดค้าง ${bMoney(sum(unp))} บาท</div></div>
      <div class="rb-stat"><div class="l">จดมิเตอร์เดือนนี้</div><div class="v">${meterDone} <small>จาก ${billed.length} ห้อง</small></div>
        <div class="rb-bar"><i style="width:${pct}%"></i></div></div>`;
@@ -562,7 +562,7 @@ function renderBoard() {
   $id('rb-filter').innerHTML =
     chip('all', 'ทั้งหมด', rooms.length) +
     known.concat(other).map(s => chip(s, bEsc(bLab(s)), cnt(s))).join('') +
-    chip('unpaid', 'ค้างชำระ', unp.length, 'red') +
+    chip('unpaid', 'รอชำระ', unp.length, 'red') +
     chip('nometer', 'ยังไม่จดมิเตอร์', billed.length - meterDone) +
     '<span class="rb-sep"></span>' +
     `<button type="button" class="rb-chip fl ${bFloor === 0 ? 'on' : ''}" data-fl="0">ทุกชั้น</button>` +
@@ -575,7 +575,7 @@ function renderBoard() {
   $id('rb-floors').innerHTML = fl.length ? fl.map(f => {
     const all = rooms.filter(r => r.floor === f);
     const sub = B_ORDER.concat(other).filter(s => all.some(r => r.status === s))
-      .map(s => bLab(s) + ' ' + all.filter(r => r.status === s).length).join(' · ') + ' · ค้างชำระ ' + all.filter(bUnpaid).length;
+      .map(s => bLab(s) + ' ' + all.filter(r => r.status === s).length).join(' · ') + ' · รอชำระ ' + all.filter(bUnpaid).length;
     return `<section><div class="rb-fh"><h3>ชั้น ${f}</h3><span>${bEsc(sub)}</span></div>
       <div class="rb-grid">${byFloor[f].map(roomCard).join('')}</div></section>`;
   }).join('') : '<div class="rb-msg">ไม่มีห้องที่ตรงกับตัวกรอง</div>';
@@ -591,7 +591,7 @@ function roomCard(r) {
   const nm = nonRes ? `<span class="rb-nm dim">${bEsc(label)}</span>`
     : `<span class="rb-nm"><b>${bEsc(r.tier || '—')}</b><small>${bEsc(bShortTenure(r.tenure))}</small></span>`;
   const has = bHasBill(r), un = bUnpaid(r);
-  const pay = has ? `<span class="rb-bd ${r.bill.isPaid ? 'ok' : 'bad'}">${r.bill.isPaid ? 'จ่ายแล้ว' : 'ค้างชำระ'}</span>` : '<span class="rb-bd">—</span>';
+  const pay = r.bill ? bPayChip(r.bill) : '<span class="rb-bd">—</span>';
   const meter = has ? `<span class="rb-meter"><i class="${r.bill.meterDone ? 'on' : ''}"></i>${r.bill.meterDone ? 'จดมิเตอร์แล้ว' : 'ยังไม่จดมิเตอร์'}</span>` : '<span class="rb-meter">&nbsp;</span>';
   return `<button type="button" class="rb-card ${st.cls} ${un ? 'unpaid' : ''} ${bSel === r.room ? 'sel' : ''}" data-room="${bEsc(r.room)}">
     <span class="rb-r1"><b>${bEsc(r.room)}</b><span class="rb-bd st">${bEsc(bLab(r.status) || '-')}</span></span>
@@ -630,9 +630,11 @@ function closeRoomPanel() {
   renderRoomPanel();
 }
 
-function bPayChip(x) {   // x = {isPaid, paidStatus}
+function bPayChip(x) {   // x = {isPaid, paidStatus, billType}
+  if (x.billType === 'VACANT') return '<span class="rb-bd">ห้องว่าง</span>';
+  if (x.billType === 'MOVE_OUT') return '<span class="rb-bd warn">ย้ายออก</span>';
   if (x.isPaid) return x.paidStatus === 'LATE' ? '<span class="rb-bd warn">จ่ายช้า</span>' : '<span class="rb-bd ok">จ่ายแล้ว</span>';
-  return '<span class="rb-bd bad">ค้างชำระ</span>';
+  return '<span class="rb-bd bad">รอชำระ</span>';
 }
 const bSec = (title, body, tag) => `<div class="rb-sec"><div class="rb-sh"><b>${title}</b>${tag ? `<span class="rb-tag">${tag}</span>` : ''}</div>${body}</div>`;
 
@@ -658,13 +660,17 @@ function bHistoryHTML(d) {
   if (!d) return '';
   if (d.loading) return '<div class="rb-soft">กำลังโหลดประวัติ...</div>';
   if (d.error) return `<div class="rb-soft err">โหลดประวัติไม่สำเร็จ: ${bEsc(d.error)}<br>กดที่ห้องอีกครั้งเพื่อลองใหม่</div>`;
+  let divided = false;
   const rows = d.history.slice().reverse().map(h => {
-    if (h.none) return `<div class="rb-hr"><span class="m">${bMonShort(h.month)}</span><b class="mut">ไม่มีบิล</b><span></span></div>`;
-    if (h.billType === 'VACANT') return `<div class="rb-hr"><span class="m">${bMonShort(h.month)}</span><b class="mut">ห้องว่าง</b><span></span></div>`;
-    return `<div class="rb-hr"><span class="m">${bMonShort(h.month)}</span><b>${bMoney(h.total)} บาท</b><span class="dt">${h.isPaid && h.paidDate ? bThaiDate(h.paidDate).replace(/ \d{4}$/, '') : ''}</span>${bPayChip(h)}</div>`;
+    let pre = '';
+    if (h.prev && !divided) { divided = true; pre = '<div class="rb-div">ผู้เช่าคนก่อน (ไม่นับในยอดค้าง)</div>'; }
+    const cls = h.prev ? ' prev' : '';
+    if (h.none) return pre + `<div class="rb-hr${cls}"><span class="m">${bMonShort(h.month)}</span><b class="mut">ไม่มีบิล</b><span></span></div>`;
+    if (h.billType === 'VACANT') return pre + `<div class="rb-hr${cls}"><span class="m">${bMonShort(h.month)}</span><b class="mut">ห้องว่าง</b><span></span></div>`;
+    return pre + `<div class="rb-hr${cls}"><span class="m">${bMonShort(h.month)}</span><b>${bMoney(h.total)} บาท</b><span class="dt">${h.isPaid && h.paidDate ? bThaiDate(h.paidDate).replace(/ \d{4}$/, '') : ''}</span>${bPayChip(h)}</div>`;
   }).join('');
   const hs = d.history, mw = Math.max(1, ...hs.map(h => h.waterUnits || 0)), me = Math.max(1, ...hs.map(h => h.elecUnits || 0));
-  const bars = hs.map(h => `<div class="rb-bc"><div class="rb-bb"><i class="w" style="height:${Math.round((h.waterUnits || 0) / mw * 100)}%"></i><i class="e" style="height:${Math.round((h.elecUnits || 0) / me * 100)}%"></i></div><span>${bMonShort(h.month)}</span></div>`).join('');
+  const bars = hs.map(h => `<div class="rb-bc${h.prev ? ' prev' : ''}"><div class="rb-bb"><i class="w" style="height:${Math.round((h.waterUnits || 0) / mw * 100)}%"></i><i class="e" style="height:${Math.round((h.elecUnits || 0) / me * 100)}%"></i></div><span>${bMonShort(h.month)}</span></div>`).join('');
   return rows + `<div class="rb-sub2">การใช้น้ำ-ไฟ (หน่วย)</div><div class="rb-bars">${bars}</div>
     <div class="rb-leg"><span><i class="w"></i> น้ำ</span><span><i class="e"></i> ไฟ</span></div>`;
 }
@@ -689,12 +695,12 @@ function renderRoomPanel() {
   const st = B_ST[r.status] || { cls: 'st-vac' };
 
   let html = `<button type="button" class="rb-x" onclick="closeRoomPanel()" aria-label="ปิด">✕</button>
-    <div class="rb-ph"><h3>ห้อง ${bEsc(r.room)}</h3><div class="rb-pb"><span class="rb-bd st ${st.cls}">${bEsc(bLab(r.status) || '-')}</span>${has ? bPayChip(b) : ''}</div></div>
+    <div class="rb-ph"><h3>ห้อง ${bEsc(r.room)}</h3><div class="rb-pb"><span class="rb-bd st ${st.cls}">${bEsc(bLab(r.status) || '-')}</span>${has && b.billType === 'NORMAL' ? bPayChip(b) : ''}</div></div>
     <div class="rb-psub">ชั้น ${bEsc(r.floor)}${r.tier ? ' · ' + bEsc(r.tier) : ''}${r.tenure ? ' · เช่ามา ' + bEsc(bShortTenure(r.tenure)) : ''}</div>`;
 
   // ยอดค้างสะสม (รอข้อมูลประวัติ)
   if (d && d.arrears && d.arrears.amount > 0)
-    html += `<div class="rb-alert"><div><b>ยอดค้างสะสม</b><span>${d.arrears.months} เดือน (ใน 6 เดือนล่าสุด)</span></div><strong>${bMoney(d.arrears.amount)} บาท</strong></div>`;
+    html += `<div class="rb-alert"><div><b>ยอดค้างสะสม</b><span>${d.arrears.months} เดือน (${d.boundary && d.boundary.month ? 'ผู้เช่าปัจจุบัน' : 'ใน 6 เดือนล่าสุด'})</span></div><strong>${bMoney(d.arrears.amount)} บาท</strong></div>`;
 
   // สัญญาและห้อง
   html += bSec('สัญญาและห้อง',
