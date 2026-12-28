@@ -233,7 +233,7 @@ input[type=date].form-input { border: 1px solid var(--line); box-shadow: none; }
 .st-book .rb-bd.st { background: #E0E7FF; color: #3730A3; }
 .st-out .rb-bd.st  { background: #FEF3C7; color: #92400E; }
 
-.rb-panel { flex: 0 0 300px; max-width: 100%; box-sizing: border-box; position: sticky; top: 80px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: var(--neu-out); }
+.rb-panel { flex: 0 0 360px; max-width: 100%; box-sizing: border-box; position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: var(--neu-out); }
 .rb-empty { padding: 30px 6px; text-align: center; color: #6B7280; font-size: 14px; }
 .rb-ph { display: flex; justify-content: space-between; align-items: center; padding-right: 30px; }
 .rb-ph h3 { margin: 0; font-size: 22px; font-weight: 700; }
@@ -257,3 +257,30 @@ input[type=date].form-input { border: 1px solid var(--line); box-shadow: none; }
   .rb-x { display: block; }
   .rb-back.show { display: block; position: fixed; inset: 0; z-index: 85; background: rgba(15,23,42,.28); }
 }
+
+/* ── รายละเอียดห้อง ── */
+.rb-pb { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.rb-bd.warn { background: #FFF4DB; color: #92400E; }
+.rb-bd.st.st-vac { background: #F3F4F6; color: #4B5563; } .rb-bd.st.st-out { background: #FEF3C7; color: #92400E; } .rb-bd.st.st-full { background: #E3F4F1; color: #0F766E; }
+.rb-alert { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #FEF3F2; border: 1px solid #FCD5D1; border-radius: 12px; padding: 10px 12px; margin-bottom: 4px; }
+.rb-alert b { display: block; font-size: 13px; color: #B42318; } .rb-alert span { font-size: 12px; color: #7A271A; }
+.rb-alert strong { font-size: 20px; color: #B42318; white-space: nowrap; }
+.rb-sec { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+.rb-sh { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; } .rb-sh b { font-size: 15px; }
+.rb-tag { font-size: 11px; font-weight: 700; color: #0F766E; background: #E3F4F1; border-radius: 99px; padding: 1px 8px; }
+.rb-row { border-top: none; padding: 5px 0; font-size: 14px; }
+.rb-row i { font-style: normal; color: #6B7280; font-weight: 400; font-size: 13px; }
+.rb-row b.grn { color: #067647; }
+.rb-total { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #CBD5E1; margin-top: 6px; padding-top: 8px; } .rb-total strong { font-size: 20px; }
+.rb-meters { margin-top: 8px; background: #F8FAFB; border-radius: 10px; padding: 8px 10px; font-size: 13px; color: #374151; display: flex; flex-direction: column; gap: 2px; }
+.rb-note2 { margin-top: 6px; background: #FFFBEB; border: 1px solid #F3D9A4; border-radius: 10px; padding: 8px 10px; font-size: 13px; color: #92400E; }
+.rb-soft { font-size: 13px; color: #4B5563; margin: 4px 0; } .rb-soft.err { color: #B42318; }
+.rb-hr { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 14px; border-top: 1px solid #F0F3F6; }
+.rb-hr:first-of-type { border-top: none; }
+.rb-hr .m { width: 34px; color: #4B5563; } .rb-hr b { flex: 1; } .rb-hr b.mut { font-weight: 400; color: #6B7280; } .rb-hr .dt { font-size: 12px; color: #4B5563; }
+.rb-sub2 { margin-top: 10px; font-size: 13px; font-weight: 700; color: #4B5563; }
+.rb-bars { display: flex; gap: 4px; margin-top: 6px; } .rb-bc { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #4B5563; }
+.rb-bb { height: 64px; display: flex; align-items: flex-end; gap: 3px; } .rb-bb i { width: 9px; border-radius: 3px 3px 0 0; min-height: 2px; }
+.rb-bb i.w, .rb-leg i.w { background: #38BDF8; } .rb-bb i.e, .rb-leg i.e { background: #FBBF24; }
+.rb-leg { display: flex; gap: 12px; font-size: 12px; color: #4B5563; margin-top: 4px; } .rb-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+.rb-panel .rb-bar { margin-top: 6px; }
