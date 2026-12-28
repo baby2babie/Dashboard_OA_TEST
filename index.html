@@ -223,8 +223,14 @@ let userRole = 'ADMIN';
 let currentUserName = '';
 
 async function callGAS(action, params={}) {
-  const res = await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,...params})});
-  return res.json();
+  let idToken = '';
+  try { idToken = (window.liff && liff.getIDToken && liff.getIDToken()) || ''; } catch (e) {}
+  const res = await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,...params,idToken})});
+  const data = await res.json();
+  if (data && data.success === false && ['AUTH_EXPIRED','AUTH_REQUIRED','AUTH_FAILED','FORBIDDEN'].includes(data.code)) {
+    showToast(data.code === 'AUTH_EXPIRED' ? 'เซสชันหมดอายุ กรุณาปิดแล้วเปิดแดชบอร์ดใหม่' : data.code === 'FORBIDDEN' ? 'บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้' : 'ยืนยันตัวตนไม่สำเร็จ กรุณาเปิดแดชบอร์ดใหม่จาก LINE', 'error', 6000);
+  }
+  return data;
 }
 function showToast(msg,type='success',duration=3000) {
   const t=document.getElementById('toast');
