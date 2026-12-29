@@ -673,9 +673,16 @@ function bHistoryHTML(d) {
     let pre = '';
     if (h.prev && !divided) { divided = true; pre = '<div class="rb-div">ผู้เช่าคนก่อน (ไม่นับในยอดค้าง)</div>'; }
     const cls = h.prev ? ' prev' : '';
-    if (h.none) return pre + `<div class="rb-hr${cls}"><span class="m">${bMonShort(h.month)}</span><b class="mut">ไม่มีบิล</b><span></span></div>`;
-    if (h.billType === 'VACANT') return pre + `<div class="rb-hr${cls}"><span class="m">${bMonShort(h.month)}</span><b class="mut">ห้องว่าง</b><span></span></div>`;
-    return pre + `<div class="rb-hr${cls}"><span class="m">${bMonShort(h.month)}</span><b>${bMoney(h.total)} บาท</b><span class="dt">${h.isPaid && h.paidDate ? bThaiDate(h.paidDate).replace(/ \d{4}$/, '') : ''}</span>${bPayChip(h)}</div>`;
+    const m = bMonShort(h.month), dep = h.dep || [];
+    const depTxt = dep.map(e => `${e.type === 'รับ' ? 'รับประกัน' : e.type === 'คืน' ? 'คืนประกัน' : 'ริบประกัน'} ${bMoney(e.amount)}`).join(' · ');
+    const sub = (txt, c) => txt ? `<div class="rb-hsub${c ? ' ' + c : ''}">${txt}</div>` : '';
+    if (h.none) return pre + `<div class="rb-hr${cls}"><span class="m">${m}</span><b class="mut">ไม่มีบิล</b><span></span></div>` + sub(depTxt);
+    if (h.billType === 'VACANT') return pre + `<div class="rb-hr${cls}"><span class="m">${m}</span><b class="mut">ห้องว่าง</b><span></span></div>` + sub(depTxt);
+    if (h.billType === 'MOVE_OUT')     // เดือนย้ายออก: ข้อความอย่างเดียว ไม่มีตัวเลข (เหมือนห้องว่างแต่คนละข้อความ)
+      return pre + `<div class="rb-hr${cls}"><span class="m">${m}</span><b class="warnb">ย้ายออก</b><span class="dt"></span></div>`;
+    const moveIn = dep.some(e => e.type === 'รับ');
+    return pre + `<div class="rb-hr${cls}"><span class="m">${m}</span><b>${bMoney(h.total)} บาท</b><span class="dt">${h.isPaid && h.paidDate ? bThaiDate(h.paidDate).replace(/ \d{4}$/, '') : ''}</span>${bPayChip(h)}</div>` +
+      (moveIn ? sub('ย้ายเข้า · ' + depTxt, 'dep') : '');
   }).join('');
   const hs = d.history, mw = Math.max(1, ...hs.map(h => h.waterUnits || 0)), me = Math.max(1, ...hs.map(h => h.elecUnits || 0));
   const bars = hs.map(h => `<div class="rb-bc${h.prev ? ' prev' : ''}"><div class="rb-bb"><i class="w" style="height:${Math.round((h.waterUnits || 0) / mw * 100)}%"></i><i class="e" style="height:${Math.round((h.elecUnits || 0) / me * 100)}%"></i></div><span>${bMonShort(h.month)}</span></div>`).join('');
@@ -758,18 +765,19 @@ function renderRoomPanel() {
   // สัญญาและห้อง
   html += bSec('สัญญาและห้อง',
     row('เริ่มสัญญา', bThaiDate(r.contractStart)) + row('อายุเช่า', bEsc(r.tenure || '-')) +
-    row('ค่าเช่า', r.rent ? bMoney(r.rent) + ' บาท/เดือน' : '-') + row('รถ', (r.cars || 0) + ' คัน') +
-    (r.master && r.master !== r.status ? `<div class="rb-note2">📢 ประกาศใน ROOM_MASTER: ${bEsc(bLab(r.master))}</div>` : ''));
+    row('ค่าเช่า', r.rent ? bMoney(r.rent) + ' บาท/เดือน' : '-') + row('รถ', (r.cars || 0) + ' คัน'));
 
   if (!moveOut && bEffStatus(r) !== 'ว่าง') html += bSec('เงินประกัน', bDepositHTML(d || { loading: true }, r));
 
   // บิลเดือนนี้ แยกรายการ
   html += bSec('บิลเดือน ' + bEsc(formatThaiMonth(boardData.monthKey)),
-    has
+    moveOut
+      ? '<div class="rb-soft">ย้ายออกในเดือนนี้ — ไม่แสดงยอดบิล หักค่าใช้จ่ายจากเงินประกันที่เหลือ แล้วคืนผู้เช่า (ดูส่วนเงินประกัน)</div>'
+      : has
       ? bBillLines(b) + `<div class="rb-total"><b>รวมทั้งหมด</b><strong>${bMoney(b.total)} บาท</strong></div>` +
         (b.isPaid ? `<div class="rb-soft">ชำระเมื่อ ${b.paidDate ? bThaiDate(b.paidDate) : '-'}</div>` : '') +
         `<div class="rb-meters"><span>💧 มิเตอร์น้ำ ${b.waterAfter ? bMoney(b.waterBefore) + ' → ' + bMoney(b.waterAfter) : 'ยังไม่จด'}</span><span>⚡ มิเตอร์ไฟ ${b.elecAfter ? bMoney(b.elecBefore) + ' → ' + bMoney(b.elecAfter) : 'ยังไม่จด'}</span></div>`
-      : '<div class="rb-soft">ไม่มีบิลในเดือนนี้</div>', has ? 'แยกรายการ' : '');
+      : '<div class="rb-soft">ไม่มีบิลในเดือนนี้</div>', has && !moveOut ? 'แยกรายการ' : '');
 
   // ประวัติ 6 เดือน
   html += bSec('ประวัติ 6 เดือน', bHistoryHTML(d || { loading: true }));

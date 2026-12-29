@@ -294,6 +294,9 @@ input[type=date].form-input { border: 1px solid var(--line); box-shadow: none; }
 
 .rb-dep.forfeit { background: #FEE4E2; color: #B42318; }
 
+.rb-hsub { margin: -2px 0 6px 52px; font-size: 13px; color: #6B7280; } .rb-hsub.dep { color: #0F6F60; } .rb-hsub.mut { color: #93370D; }
+.rb-hr b.warnb { color: #93370D; }
+
 /* ===== billmgr ===== */
 .bm-flow { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
 .bm-card { display: flex; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; box-shadow: var(--neu-out); }
