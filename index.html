@@ -180,6 +180,13 @@
 </div>
 <div class="rb-back" id="rb-back" onclick="closeRoomPanel()"></div>
 
+<!-- ===== BILLMGR (สร้าง/เผยแพร่บิล) ===== -->
+<div class="page" id="page-billmgr">
+  <div class="rb-top"><button class="rb-reload" type="button" onclick="loadBillMgr()">↻ รีเฟรช</button></div>
+  <div class="bm-flow" id="bm-flow"><div class="rb-msg">กำลังโหลด...</div></div>
+</div>
+<div class="bm-modal" id="bm-modal" hidden></div>
+
 <!-- ===== YEARLY ===== -->
 <div class="page" id="page-yearly">
   <select class="year-select" id="year-select" onchange="loadYearly()"></select>
@@ -273,8 +280,7 @@ const NAV = [
   { id: 'meter',  label: 'จดมิเตอร์', icon: 'meter', page: 'meter' },
   { id: 'money',  label: 'บิลและเงิน', icon: 'bill', items: [
     { label: 'บันทึกรายจ่าย',     sub: 'ค่าน้ำ ค่าไฟ ซ่อมบำรุง ฯลฯ',   icon: 'wallet',    page: 'expense' },
-    { label: 'สร้างบิลเดือนใหม่', sub: 'ก็อป sheet + reset อัตโนมัติ', icon: 'filePlus',  line: true, adminOnly: true },
-    { label: 'เผยแพร่บิล',        sub: 'ให้ผู้เช่าเห็นบิลใหม่',         icon: 'megaphone', line: true, adminOnly: true },
+    { label: 'สร้าง/เผยแพร่บิล',  sub: 'สร้างบิลเดือนใหม่ → จดมิเตอร์ → เผยแพร่', icon: 'filePlus', page: 'billmgr', adminOnly: true },
     { label: 'ส่งบิลแจ้งผู้เช่า',  sub: 'ส่งบิลประจำเดือนทุกห้อง',      icon: 'send',      line: true },
     { label: 'แจ้งเตือนค้างชำระ', sub: 'ส่งเฉพาะห้องที่ยังไม่ชำระ',     icon: 'alert',     line: true }
   ]},
@@ -289,6 +295,7 @@ const PAGES = {
   dashboard: { title: 'ภาพรวม',        sub: 'สรุปรายรับ รายจ่าย และกำไรประจำเดือน', area: 'งานประจำวัน' },
   board:     { title: 'ผังห้อง',        sub: 'ภาพรวมทุกห้อง สถานะผู้เช่า การชำระเงิน และการจดมิเตอร์', area: 'งานประจำวัน' },
   meter:     { title: 'จดมิเตอร์',      sub: 'บันทึกมิเตอร์เดือน: <b id="meter-month">...</b>', area: 'งานประจำวัน' },
+  billmgr:   { title: 'สร้าง/เผยแพร่บิล', sub: 'สร้างบิลเดือนถัดไป และเผยแพร่ให้ผู้เช่าเห็น', area: 'บิลและเงิน' },
   expense:   { title: 'บันทึกรายจ่าย',   sub: 'เพิ่มรายการค่าใช้จ่ายของอพาร์ทเมนท์', area: 'บิลและเงิน' },
   usage:     { title: 'การใช้น้ำ-ไฟ',    sub: 'เทียบการใช้รายห้อง และเตือนห้องที่ใช้สูงผิดปกติ', area: 'รายงาน' },
   yearly:    { title: 'สรุปรายปี',      sub: 'รายรับ รายจ่าย กำไร เทียบกับปีก่อน', area: 'รายงาน' }
@@ -454,6 +461,7 @@ function switchPage(page) {
   $id('crumb').innerHTML = `${m.area} › <b>${m.title}</b>`;
   renderRail();
   if (page === 'board')  loadBoard();
+  if (page === 'billmgr') loadBillMgr();
   if (page === 'meter')  loadMeterData();
   if (page === 'usage')  loadUsage();
   if (page === 'yearly') loadYearly();
@@ -686,6 +694,37 @@ function bTierHTML(d) {
   return h;
 }
 
+
+// เงินประกัน (จากชีต DEPOSIT)
+function bMinStayLine(r) {
+  const m = String(r.contractStart || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return '';
+  const st = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), now = new Date();
+  let mo = (now.getFullYear() - st.getFullYear()) * 12 + now.getMonth() - st.getMonth() - (now.getDate() < st.getDate() ? 1 : 0);
+  if (mo < 0) return '';
+  return mo >= 6 ? `<div class="rb-soft">อยู่ครบขั้นต่ำ 6 เดือนแล้ว (เช่ามา ${mo} เดือน)</div>`
+                 : `<div class="rb-soft warn">ยังไม่ครบขั้นต่ำ 6 เดือน — เช่ามา ${mo} เดือน (อีก ${6 - mo} เดือน)</div>`;
+}
+function bDepositHTML(d, r, moveOut) {
+  if (!d || d.loading) return '<div class="rb-soft">กำลังโหลด...</div>';
+  if (d.error) return '';
+  const dp = d.deposit;
+  if (!dp || dp.error) return '<div class="rb-soft">โหลดข้อมูลเงินประกันไม่สำเร็จ</div>';
+  if (!dp.found) return '<div class="rb-soft">ไม่พบรายการเงินประกันของห้องนี้</div>' + bMinStayLine(r);
+  // ห้องที่ยังมีผู้เช่า แต่รอบล่าสุดปิดไปแล้ว = ยังไม่มีรายการรับของผู้เช่าปัจจุบัน
+  if (dp.settled && !moveOut) return '<div class="rb-soft warn">ยังไม่พบรายการ "รับ" เงินประกันของผู้เช่าปัจจุบัน (รายการล่าสุดเป็นของผู้เช่าคนก่อน และปิดยอดแล้ว)</div>' + bMinStayLine(r);
+  const row = (k, v, c) => `<div class="rb-row"><span>${k}</span><b class="${c || ''}">${v}</b></div>`;
+  const ents = (dp.entries || []).slice().reverse().map(e =>
+    `<div class="rb-hr"><span class="m">${bMonShort(e.month)}</span><b>${bEsc(e.type)}</b><span class="dt">${bMoney(e.amount)} บาท</span></div>`).join('');
+  const bar = dp.settled
+    ? `<div class="rb-dep settled"><span>ปิดยอดแล้ว</span><strong>✓</strong></div>`
+    : `<div class="rb-dep"><span>คงเหลือ</span><strong>${bMoney(dp.balance)} บาท</strong></div>`;
+  const diff = dp.settled && !dp.noReceipt && dp.balance > 0.005 ? row('ส่วนต่าง (หักค่าใช้จ่าย)', bMoney(dp.balance) + ' บาท') : '';
+  return bar + (dp.noReceipt ? '' : row('รับ', bMoney(dp.inn) + ' บาท')) + row('คืน', bMoney(dp.out) + ' บาท') +
+    row('ริบ', bMoney(dp.forfeit) + ' บาท', dp.forfeit > 0 ? 'neg' : '') + diff +
+    (dp.noReceipt ? '<div class="rb-soft">ไม่มีรายการ "รับ" ของผู้เช่าคนนี้ในระบบ (ตรวจเงินจริงแยกต่างหาก)</div>' : '') +
+    `<div class="rb-sub2">รายการล่าสุด</div>${ents}` + bMinStayLine(r);
+}
+
 function renderRoomPanel() {
   const p = $id('rb-panel'), r = boardData && (boardData.rooms || []).find(x => x.room === bSel);
   if (!r) { p.classList.remove('show'); $id('rb-back').classList.remove('show'); p.innerHTML = '<div class="rb-empty">แตะที่ห้องเพื่อดูรายละเอียด</div>'; return; }
@@ -698,15 +737,19 @@ function renderRoomPanel() {
     <div class="rb-ph"><h3>ห้อง ${bEsc(r.room)}</h3><div class="rb-pb"><span class="rb-bd st ${st.cls}">${bEsc(bLab(r.status) || '-')}</span>${has && b.billType === 'NORMAL' ? bPayChip(b) : ''}</div></div>
     <div class="rb-psub">ชั้น ${bEsc(r.floor)}${r.tier ? ' · ' + bEsc(r.tier) : ''}${r.tenure ? ' · เช่ามา ' + bEsc(bShortTenure(r.tenure)) : ''}</div>`;
 
-  // ยอดค้างสะสม (รอข้อมูลประวัติ)
-  if (d && d.arrears && d.arrears.amount > 0)
+  // ห้องย้ายออก: แสดงเงินประกันแทนยอดค้างสะสม ; ห้องอื่น: ยอดค้างสะสม + ส่วนเงินประกันแยก
+  const moveOut = bEffStatus(r) === 'ย้ายออก';
+  if (!moveOut && d && d.arrears && d.arrears.amount > 0)
     html += `<div class="rb-alert"><div><b>ยอดค้างสะสม</b><span>${d.arrears.months} เดือน (${d.boundary && d.boundary.month ? 'ผู้เช่าปัจจุบัน' : 'ใน 6 เดือนล่าสุด'})</span></div><strong>${bMoney(d.arrears.amount)} บาท</strong></div>`;
+  if (moveOut) html += bSec('เงินประกัน (ห้องย้ายออก)', bDepositHTML(d || { loading: true }, r, true));
 
   // สัญญาและห้อง
   html += bSec('สัญญาและห้อง',
     row('เริ่มสัญญา', bThaiDate(r.contractStart)) + row('อายุเช่า', bEsc(r.tenure || '-')) +
     row('ค่าเช่า', r.rent ? bMoney(r.rent) + ' บาท/เดือน' : '-') + row('รถ', (r.cars || 0) + ' คัน') +
     (r.master && r.master !== r.status ? `<div class="rb-note2">📢 ประกาศใน ROOM_MASTER: ${bEsc(bLab(r.master))}</div>` : ''));
+
+  if (!moveOut && bEffStatus(r) !== 'ว่าง') html += bSec('เงินประกัน', bDepositHTML(d || { loading: true }, r));
 
   // บิลเดือนนี้ แยกรายการ
   html += bSec('บิลเดือน ' + bEsc(formatThaiMonth(boardData.monthKey)),
@@ -735,6 +778,93 @@ $id('rb-filter').addEventListener('click', e => {
 $id('rb-floors').addEventListener('click', e => {
   const c = e.target.closest('.rb-card'); if (c) selectRoom(c.dataset.room);
 });
+
+// ===== สร้าง/เผยแพร่บิล (หน้า billmgr) =====
+let bmState = null, bmBusy = false;
+const bmMonth = k => (typeof formatThaiMonth === 'function' ? formatThaiMonth(k) : k);
+
+async function loadBillMgr() {
+  const box = $id('bm-flow');
+  if (userRole === 'PARTNER') { box.innerHTML = '<div class="rb-msg">เมนูนี้สำหรับแอดมินเท่านั้น</div>'; return; }
+  box.innerHTML = '<div class="rb-msg">กำลังโหลด...</div>';
+  try {
+    const r = await callGAS('getBillMgrStatus');
+    if (!r || r.success === false) throw new Error((r && r.message) || 'ไม่สำเร็จ');
+    bmState = r; renderBillMgr();
+  } catch (e) {
+    box.innerHTML = `<div class="rb-msg err">โหลดไม่สำเร็จ: ${bEsc(e.message || e)}<br><button class="rb-reload" type="button" onclick="loadBillMgr()">ลองอีกครั้ง</button></div>`;
+  }
+}
+
+function renderBillMgr() {
+  const s = bmState, c = s.currentSummary, p = s.pendingSummary;
+  const miss = p ? p.missingMeter : [];
+  const step = (n, state, title, body, btn) => `<div class="bm-card ${state}">
+      <div class="bm-n">${state === 'done' ? '✓' : n}</div>
+      <div class="bm-b"><h3>${title}</h3>${body}${btn || ''}</div></div>`;
+
+  const s0 = `<div class="bm-card cur"><div class="bm-n">●</div><div class="bm-b">
+      <h3>บิลที่ผู้เช่าเห็นตอนนี้: ${bEsc(bmMonth(s.currentKey))}</h3>
+      <div class="bm-sub">ชำระแล้ว ${c.paid} ห้อง · รอชำระ ${c.unpaid} ห้อง · ยอดรวม ${bMoney(c.total)} บาท</div></div></div>`;
+
+  let s1;
+  if (s.nextExists) {
+    s1 = step(1, 'done', `สร้างบิล ${bEsc(bmMonth(s.nextKey))} แล้ว`, '<div class="bm-sub">ไปจดมิเตอร์ได้เลย (หน้า "จดมิเตอร์" จะบันทึกลงบิลใหม่ล่าสุด)</div>');
+  } else {
+    s1 = step(1, 'todo', `สร้างบิลเดือน ${bEsc(bmMonth(s.nextKey))}`,
+      '<div class="bm-sub">คัดลอกจากบิลเดือนปัจจุบัน ย้ายมิเตอร์เก่า รีเซ็ตส่วนลด และใส่ส่วนลดเช็กอิน/กล่องสุ่มให้อัตโนมัติ — ยังไม่แจ้งผู้เช่า</div>',
+      `<button class="bm-btn" type="button" onclick="bmAsk('create')">สร้างบิล ${bEsc(bmMonth(s.nextKey))}</button>`);
+  }
+
+  let s2;
+  if (!s.unpublished) {
+    s2 = step(2, 'off', 'เผยแพร่บิล', '<div class="bm-sub">ยังไม่มีบิลรอเผยแพร่ (สร้างบิลใหม่ก่อน)</div>');
+  } else {
+    const warn = miss.length
+      ? `<div class="bm-warn"><b>ยังจดมิเตอร์ไม่ครบ ${miss.length} จาก ${p.needMeter} ห้อง</b><div class="bm-chips">${miss.map(r => `<span>${bEsc(r)}</span>`).join('')}</div></div>`
+      : `<div class="bm-ok">จดมิเตอร์ครบ ${p.needMeter} ห้องแล้ว</div>`;
+    s2 = step(2, 'todo', `เผยแพร่บิล ${bEsc(bmMonth(s.unpublishedKey))}`,
+      '<div class="bm-sub">ผู้เช่าจะเริ่มเห็นบิลเดือนนี้ในระบบ (ไม่ได้ส่งข้อความ LINE ให้ผู้เช่า)</div>' + warn,
+      `<button class="bm-btn" type="button" onclick="bmAsk('publish')">เผยแพร่บิล ${bEsc(bmMonth(s.unpublishedKey))}</button>`);
+  }
+  const s3 = `<div class="bm-note">ส่งบิลแจ้งผู้เช่า และแจ้งเตือนค้างชำระ ยังทำใน LINE (พิมพ์ "admin")</div>`;
+  $id('bm-flow').innerHTML = s0 + s1 + s2 + s3;
+}
+
+function bmAsk(kind) {
+  const s = bmState; if (!s || bmBusy) return;
+  const isC = kind === 'create';
+  const name = isC ? s.nextName : s.unpublished;
+  const label = bmMonth(isC ? s.nextKey : s.unpublishedKey);
+  const miss = (!isC && s.pendingSummary) ? s.pendingSummary.missingMeter : [];
+  const body = isC
+    ? `<p>สร้างบิลเดือน <b>${bEsc(label)}</b> จากบิลเดือน ${bEsc(bmMonth(s.currentKey))}</p>
+       <ul><li>ย้ายเลขมิเตอร์เดิมเป็น "ก่อน" และเคลียร์ช่องที่ต้องกรอกใหม่</li>
+       <li>นำแต้มเช็กอินและส่วนลดกล่องสุ่มที่ค้างอยู่มาใส่ในบิล <b>(ใช้แล้วใช้ซ้ำไม่ได้)</b></li></ul>
+       <p class="bm-red">ทำครั้งเดียวต่อเดือน กดแล้วย้อนกลับเองไม่ได้ ถ้าต้องการลองก่อนให้ใช้ระบบ TEST</p>`
+    : `<p>เผยแพร่บิลเดือน <b>${bEsc(label)}</b> ให้ผู้เช่าเห็น</p>
+       ${miss.length ? `<div class="bm-warn"><b>ยังจดมิเตอร์ไม่ครบ ${miss.length} ห้อง:</b> ${miss.map(bEsc).join(', ')}</div>
+       <label class="bm-chk"><input type="checkbox" id="bm-chk" onchange="$id('bm-go').disabled=!this.checked"> ฉันรู้ว่ายังจดไม่ครบ และต้องการเผยแพร่เลย</label>` : '<p>จดมิเตอร์ครบทุกห้องแล้ว</p>'}`;
+  $id('bm-modal').innerHTML = `<div class="bm-box" role="dialog" aria-modal="true">
+      <h3>${isC ? 'ยืนยันสร้างบิลใหม่' : 'ยืนยันเผยแพร่บิล'}</h3>${body}
+      <div class="bm-act"><button class="bm-btn ghost" type="button" onclick="bmClose()">ยกเลิก</button>
+      <button class="bm-btn" id="bm-go" type="button" ${miss.length ? 'disabled' : ''} onclick="bmRun('${kind}','${bEsc(name)}')">${isC ? 'ยืนยันสร้างบิล' : 'ยืนยันเผยแพร่'}</button></div></div>`;
+  $id('bm-modal').hidden = false;
+}
+function bmClose() { $id('bm-modal').hidden = true; }
+
+async function bmRun(kind, name) {
+  if (bmBusy) return; bmBusy = true;
+  const go = $id('bm-go'); if (go) { go.disabled = true; go.textContent = 'กำลังทำงาน... (อย่าปิดหน้านี้)'; }
+  try {
+    const r = await callGAS(kind === 'create' ? 'createNextBill' : 'publishBill', { expectName: name });
+    bmClose();
+    if (r && r.success) showToast(r.message || 'สำเร็จ', 'success', 5000);
+    else if (!(r && r.code)) showToast((r && r.message) || 'ไม่สำเร็จ', 'error', 6000);   // กรณีตรวจสิทธิ์ callGAS แจ้งเองแล้ว
+  } catch (e) {
+    bmClose(); showToast('เชื่อมต่อไม่สำเร็จ — ตรวจสถานะแล้วค่อยลองใหม่ (อย่ากดซ้ำทันที)', 'error', 7000);
+  } finally { bmBusy = false; loadBillMgr(); }
+}
 
 // ── DASHBOARD ──
 function initMonthSelect() {
