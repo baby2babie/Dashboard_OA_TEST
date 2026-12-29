@@ -59,7 +59,7 @@
   <div class="card"><div class="card-title">💰 ยอดรวมทั้งหมด</div><div class="card-value" id="d-total">-</div></div>
   <div class="row-2">
     <div class="card"><div class="card-title">✅ รับแล้ว</div><div class="card-value green" id="d-paid">-</div></div>
-    <div class="card"><div class="card-title">⏳ ค้างชำระ</div><div class="card-value red" id="d-unpaid">-</div></div>
+    <div class="card"><div class="card-title">⏳ รอชำระ</div><div class="card-value red" id="d-unpaid">-</div></div>
   </div>
   <div class="card">
     <div class="card-title">📊 อัตราการชำระ</div>
@@ -482,7 +482,9 @@ const bEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&
 const bLab = s => (s === 'เต็ม' ? 'เช่าอยู่' : s);   // ใน ROOM_MASTER/บิล 'เต็ม' = มีผู้เช่าอยู่
 const bMoney = n => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
 const bHasBill = r => !!(r.bill && r.bill.billType !== 'VACANT');
-const bUnpaid = r => bHasBill(r) && !r.bill.isPaid;
+// นับชำระ/รอชำระ เฉพาะห้องเช่าอยู่ (NORMAL) — ห้องย้ายออก/ห้องว่างไม่นับ
+const bPayable = r => !!(r.bill && r.bill.billType === 'NORMAL');
+const bUnpaid = r => bPayable(r) && !r.bill.isPaid;
 const bNoMeter = r => !!(r.bill && r.bill.billType !== 'VACANT' && !r.bill.meterDone);
 const bShortTenure = t => String(t || '').split(' ').slice(0, 4).join(' ');   // "5 ปี 8 เดือน 23 วัน" → "5 ปี 8 เดือน"
 function bThaiDate(s) {
@@ -547,7 +549,7 @@ function renderBoard() {
   if (!boardData) return;
   const rooms = boardData.rooms || [];
   const cnt = s => rooms.filter(r => r.status === s).length;
-  const billed = rooms.filter(bHasBill), paid = billed.filter(r => r.bill.isPaid), unp = billed.filter(r => !r.bill.isPaid);
+  const billed = rooms.filter(bHasBill), payable = rooms.filter(bPayable), paid = payable.filter(r => r.bill.isPaid), unp = payable.filter(r => !r.bill.isPaid);
   const sum = a => a.reduce((t, r) => t + Number(r.bill.total || 0), 0);
   const meterDone = billed.filter(r => r.bill.meterDone).length;
   const pct = billed.length ? Math.round(meterDone / billed.length * 100) : 0;
@@ -555,7 +557,7 @@ function renderBoard() {
   $id('rb-stats').innerHTML =
     `<div class="rb-stat"><div class="l">ห้องเช่าอยู่</div><div class="v">${cnt('เต็ม')} <small>จาก ${rooms.length} ห้อง</small></div>
        <div class="s">ว่าง ${cnt('ว่าง')} · จอง ${cnt('จอง')} · ซ่อม ${cnt('ซ่อม')} · ย้ายออก ${cnt('ย้ายออก')}</div></div>
-     <div class="rb-stat"><div class="l">ชำระบิลแล้ว</div><div class="v ok">${paid.length} <small>จาก ${billed.length} ห้อง</small></div>
+     <div class="rb-stat"><div class="l">ชำระบิลแล้ว</div><div class="v ok">${paid.length} <small>จาก ${payable.length} ห้อง</small></div>
        <div class="s">ยอดรับแล้ว ${bMoney(sum(paid))} บาท</div></div>
      <div class="rb-stat"><div class="l">รอชำระ</div><div class="v bad">${unp.length} <small>ห้อง</small></div>
        <div class="s">ยอดค้าง ${bMoney(sum(unp))} บาท</div></div>
@@ -599,7 +601,7 @@ function roomCard(r) {
   const nm = nonRes ? `<span class="rb-nm dim">${bEsc(label)}</span>`
     : `<span class="rb-nm"><b>${bEsc(r.tier || '—')}</b><small>${bEsc(bShortTenure(r.tenure))}</small></span>`;
   const has = bHasBill(r), un = bUnpaid(r);
-  const pay = r.bill ? bPayChip(r.bill) : '<span class="rb-bd">—</span>';
+  const pay = bPayable(r) ? bPayChip(r.bill) : '<span></span>';   // ห้องย้ายออก/ว่าง ไม่แสดงสถานะชำระ (ป้ายสถานะห้องบอกอยู่แล้ว)
   const meter = has ? `<span class="rb-meter"><i class="${r.bill.meterDone ? 'on' : ''}"></i>${r.bill.meterDone ? 'จดมิเตอร์แล้ว' : 'ยังไม่จดมิเตอร์'}</span>` : '<span class="rb-meter">&nbsp;</span>';
   return `<button type="button" class="rb-card ${st.cls} ${un ? 'unpaid' : ''} ${bSel === r.room ? 'sel' : ''}" data-room="${bEsc(r.room)}">
     <span class="rb-r1"><b>${bEsc(r.room)}</b><span class="rb-bd st">${bEsc(bLab(r.status) || '-')}</span></span>
