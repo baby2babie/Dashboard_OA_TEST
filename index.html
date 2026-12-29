@@ -717,8 +717,9 @@ function bDepositHTML(d, r, moveOut) {
       (e.note ? `<div class="rb-note2">${bEsc(e.note)}</div>` : '')).join('');
     if (!me.length) return '<div class="rb-soft warn">ยังไม่พบรายการคืน/ริบเงินประกันของเดือน ' + bEsc(formatThaiMonth(boardData.monthKey)) + ' ในชีต DEPOSIT</div>' +
       (dp.found && !dp.settled ? `<div class="rb-sub2">เงินประกันคงเหลือของผู้เช่า</div><div class="rb-row"><span>รับ − คืน − ริบ</span><b>${bMoney(dp.balance)} บาท</b></div>` : '') + bMinStayLine(r);
-    return mbars + (dp.found && !dp.noReceipt ? `<div class="rb-sub2">ภาพรวมของผู้เช่าคนนี้</div>` + [['รับ', dp.inn], ['คืน', dp.out], ['ริบ', dp.forfeit]].map(a => `<div class="rb-row"><span>${a[0]}</span><b class="${a[0] === 'ริบ' && a[1] > 0 ? 'neg' : ''}">${bMoney(a[1])} บาท</b></div>`).join('') +
-      (dp.settled && dp.balance > 0.005 ? `<div class="rb-row"><span>ส่วนต่าง (หักค่าใช้จ่าย)</span><b>${bMoney(dp.balance)} บาท</b></div>` : '') : '<div class="rb-soft">ไม่มีรายการ "รับ" ของผู้เช่าคนนี้ในระบบ (ตรวจเงินจริงแยกต่างหาก)</div>') + bMinStayLine(r);
+    const mc = dp.monthCycle || dp;     // รอบของผู้เช่าที่ย้ายออกเดือนนี้ (ถ้าไม่มี ใช้รอบล่าสุด)
+    return mbars + (dp.found && !mc.noReceipt ? `<div class="rb-sub2">ภาพรวมของผู้เช่าคนนี้</div>` + [['รับ', mc.inn], ['คืน', mc.out], ['ริบ', mc.forfeit]].map(a => `<div class="rb-row"><span>${a[0]}</span><b class="${a[0] === 'ริบ' && a[1] > 0 ? 'neg' : ''}">${bMoney(a[1])} บาท</b></div>`).join('') +
+      (mc.settled && mc.balance > 0.005 ? `<div class="rb-row"><span>ส่วนต่าง (หักค่าใช้จ่าย)</span><b>${bMoney(mc.balance)} บาท</b></div>` : '') : '<div class="rb-soft">ไม่มีรายการ "รับ" ของผู้เช่าคนนี้ในระบบ (ตรวจเงินจริงแยกต่างหาก)</div>') + bMinStayLine(r);
   }
   if (!dp.found) return '<div class="rb-soft">ไม่พบรายการเงินประกันของห้องนี้</div>' + bMinStayLine(r);
   // ห้องที่ยังมีผู้เช่า แต่รอบล่าสุดปิดไปแล้ว = ยังไม่มีรายการรับของผู้เช่าปัจจุบัน
