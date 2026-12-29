@@ -292,6 +292,8 @@ input[type=date].form-input { border: 1px solid var(--line); box-shadow: none; }
 .rb-dep strong { font-size: 20px; } .rb-dep.settled { background: #EDF1F5; color: #4B5563; }
 .rb-row b.neg { color: #B42318; } .rb-soft.warn { color: #93370D; }
 
+.rb-dep.forfeit { background: #FEE4E2; color: #B42318; }
+
 /* ===== billmgr ===== */
 .bm-flow { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
 .bm-card { display: flex; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; box-shadow: var(--neu-out); }
