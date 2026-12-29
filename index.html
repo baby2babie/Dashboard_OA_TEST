@@ -596,17 +596,17 @@ function renderBoard() {
 
 function roomCard(r) {
   const st = B_ST[r.status] || { cls: 'st-vac' };
-  const nonRes = r.status === 'ว่าง' || r.status === 'ซ่อม' || r.status === 'จอง';
-  const label = r.status === 'ว่าง' ? 'ห้องว่าง' : r.status === 'ซ่อม' ? 'อยู่ระหว่างซ่อม' : r.status === 'จอง' ? 'มีผู้จองแล้ว' : '';
+  const nonRes = r.status === 'ว่าง' || r.status === 'ซ่อม' || r.status === 'จอง' || r.status === 'ย้ายออก';
+  const label = r.status === 'ว่าง' ? 'ห้องว่าง' : r.status === 'ซ่อม' ? 'อยู่ระหว่างซ่อม' : r.status === 'จอง' ? 'มีผู้จองแล้ว' : r.status === 'ย้ายออก' ? 'ย้ายออก' : '';
   const nm = nonRes ? `<span class="rb-nm dim">${bEsc(label)}</span>`
     : `<span class="rb-nm"><b>${bEsc(r.tier || '—')}</b><small>${bEsc(bShortTenure(r.tenure))}</small></span>`;
-  const has = bHasBill(r), un = bUnpaid(r);
+  const has = bHasBill(r) && r.status !== 'ย้ายออก', un = bUnpaid(r);   // ห้องย้ายออก แสดงแบบเดียวกับห้องว่าง (ไม่แสดงบิล/มิเตอร์)
   const pay = bPayable(r) ? bPayChip(r.bill) : '<span></span>';   // ห้องย้ายออก/ว่าง ไม่แสดงสถานะชำระ (ป้ายสถานะห้องบอกอยู่แล้ว)
   const meter = has ? `<span class="rb-meter"><i class="${r.bill.meterDone ? 'on' : ''}"></i>${r.bill.meterDone ? 'จดมิเตอร์แล้ว' : 'ยังไม่จดมิเตอร์'}</span>` : '<span class="rb-meter">&nbsp;</span>';
   return `<button type="button" class="rb-card ${st.cls} ${un ? 'unpaid' : ''} ${bSel === r.room ? 'sel' : ''}" data-room="${bEsc(r.room)}">
     <span class="rb-r1"><b>${bEsc(r.room)}</b><span class="rb-bd st">${bEsc(bLab(r.status) || '-')}</span></span>
     ${nm}
-    <span class="rb-r3"><span>${has ? bMoney(r.bill.total) + ' บาท' : 'ไม่มีบิล'}</span>${pay}</span>
+    <span class="rb-r3"><span>${has ? bMoney(r.bill.total) + ' บาท' : r.status === 'ย้ายออก' ? 'ไม่แสดงบิล' : 'ไม่มีบิล'}</span>${pay}</span>
     ${meter}
   </button>`;
 }
